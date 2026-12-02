@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Regjistrohu | porosi.</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/theme-override.css">
+</head>
+<body class="login-page">
+
+    <!-- ANNOUNCEMENT -->
+    <div class="announcement-bar">
+        <p>✿ MIRËSEVINI NË POROSI. — GJITHÇKA QË TË DUHET, NË NJË VEND ✿</p>
+    </div>
+
+    <!-- HEADER -->
+    <header class="main-header">
+        <div class="container header-content">
+            <a href="index.html" class="logo">
+                <span class="logo-symbol">✿</span>
+                <span class="logo-text">porosi<span class="logo-dot">.</span></span>
+            </a>
+
+            <form class="search-box" action="index.html">
+                <input type="text" id="search-input" placeholder="Çfarë po kërkon sot?">
+                <button type="submit" id="search-button">
+                    <i class="bi bi-search"></i>
+                </button>
+            </form>
+
+            <div class="header-actions">
+                <a href="login.html" class="header-action">
+                    <i class="bi bi-person-circle"></i>
+                    <span>Llogaria</span>
+                </a>
+                <a href="cart.html" class="header-action">
+                    <i class="bi bi-bag-heart"></i>
+                    <span>Shporta</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- NAVIGATION -->
+    <nav class="category-navigation">
+        <div class="container category-links">
+            <a href="index.html" class="category-link">
+                <i class="bi bi-house"></i> Ballina
+            </a>
+            <a href="index.html#products-section" class="category-link">
+                <i class="bi bi-grid"></i> Produktet
+            </a>
+            <a href="index.html#products-section" class="category-link">
+                <i class="bi bi-stars"></i> Ofertat
+            </a>
+        </div>
+    </nav>
+
+    <!-- REGISTER -->
+    <main class="login-main">
+        <div class="container">
+            <div class="login-layout">
+
+                <!-- LEFT DECORATION -->
+                <section class="login-decoration">
+                    <span class="hero-label">JOIN THE CLUB ♡</span>
+
+                    <div class="hero-circle" style="background: var(--sage-soft); border-color: var(--sage-border);">
+                        <span class="circle-top" style="color: var(--sage-dark);">CREATE YOUR</span>
+                        <span class="circle-main">
+                            new<br>
+                            account.
+                        </span>
+                        <span class="circle-bottom">SHOP • LOVE • REPEAT</span>
+                    </div>
+
+                    <h2>Bëhu pjesë e porosi.</h2>
+                    <p>
+                        Krijo llogarinë tënde për të ruajtur adresat,
+                        për të ndjekur porositë dhe për oferta ekskluzive.
+                    </p>
+                </section>
+
+                <!-- REGISTER FORM -->
+                <section class="login-form-section">
+                    <span class="section-label">NEW MEMBER ✿</span>
+                    <h1>Krijo <span class="accent-pink">llogari.</span></h1>
+                    <p>Plotëso të dhënat e mëposhtme për t'u regjistruar.</p>
+
+                    <form id="register-form" class="login-form-card">
+                        <label for="name">Emri dhe Mbiemri</label>
+                        <input
+                            type="text"
+                            id="name"
+                            name="name"
+                            placeholder="Emri juaj i plotë"
+                            required
+                        >
+
+                        <label for="email">Email adresa</label>
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="name@example.com"
+                            autocomplete="email"
+                            required
+                        >
+
+                        <label for="password">Fjalëkalimi</label>
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Zgjidh një fjalëkalim"
+                            autocomplete="new-password"
+                            required
+                        >
+
+                        <button type="submit" class="login-submit-button">
+                            Regjistrohu
+                            <i class="bi bi-arrow-right ms-2"></i>
+                        </button>
+
+                        <div id="register-message" class="login-message"></div>
+
+                        <p class="mt-3 mb-0 text-center" style="font-size: 0.9rem;">
+                            Ke tashmë llogari?
+                            <a href="login.html" style="color: var(--sage-dark); font-weight: 700; text-decoration: none;">
+                                Kyçu këtu
+                            </a>
+                        </p>
+                    </form>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="main-footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <a href="index.html" class="logo footer-logo">
+                        <span class="logo-symbol">✿</span>
+                        <span class="logo-text">porosi<span class="logo-dot">.</span></span>
+                    </a>
+                    <p>Gjithçka që të duhet, në një vend.</p>
+                    <div class="footer-social">MADE WITH ♡ IN KOSOVO</div>
+                </div>
+
+                <div class="footer-links">
+                    <h4>Quick links</h4>
+                    <a href="index.html">Ballina</a>
+                    <a href="index.html#products-section">Produktet</a>
+                    <a href="cart.html">Shporta</a>
+                    <a href="login.html">Llogaria</a>
+                </div>
+
+                <div class="footer-links">
+                    <h4>Na kontakto</h4>
+                    <p><i class="bi bi-envelope me-2"></i> info@porosi.com</p>
+                    <p><i class="bi bi-geo-alt me-2"></i> Kosovë</p>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>© 2026 porosi. Të gjitha të drejtat e rezervuara.</p>
+                <span>SHOP • LOVE • REPEAT</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/services/api.js"></script>
+    <script src="js/pages/register.js"></script>
+</body>
+</html>
