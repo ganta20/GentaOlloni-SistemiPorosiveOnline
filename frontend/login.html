@@ -4,62 +4,224 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kyçu - Porosi Online</title>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>Kyçu | porosi.</title>
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+        rel="stylesheet"
+    >
+
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/theme-override.css">
 </head>
-<body>
 
-    <nav class="navbar navbar-dark bg-dark">
-        <div class="container">
-            <a class="navbar-brand" href="index.html">Porosi Online</a>
-            <a href="index.html" class="btn btn-outline-light">Ballina</a>
+<body class="login-page">
+
+    <!-- ANNOUNCEMENT -->
+    <div class="announcement-bar">
+        <p>✿ MIRËSEVINI NË POROSI. — GJITHÇKA QË TË DUHET, NË NJË VEND ✿</p>
+    </div>
+
+    <!-- HEADER -->
+    <header class="main-header">
+        <div class="container header-content">
+
+            <a href="index.html" class="logo">
+                <span class="logo-symbol">✿</span>
+                <span class="logo-text">porosi<span class="logo-dot">.</span></span>
+            </a>
+
+            <form class="search-box" action="index.html">
+                <input
+                    type="text"
+                    id="search-input"
+                    placeholder="Çfarë po kërkon sot?"
+                >
+
+                <button type="submit" id="search-button">
+                    <i class="bi bi-search"></i>
+                </button>
+            </form>
+
+            <div class="header-actions">
+
+                <a href="login.html" class="header-action">
+                    <i class="bi bi-person-circle"></i>
+                    <span>Llogaria</span>
+                </a>
+
+                <a href="cart.html" class="header-action">
+                    <i class="bi bi-bag-heart"></i>
+                    <span>Shporta</span>
+                </a>
+
+            </div>
+        </div>
+    </header>
+
+    <!-- NAVIGATION -->
+    <nav class="category-navigation">
+        <div class="container category-links">
+
+            <a href="index.html" class="category-link">
+                <i class="bi bi-house"></i> Ballina
+            </a>
+
+            <a href="index.html" class="category-link">
+                <i class="bi bi-grid"></i> Produktet
+            </a>
+
+            <a href="index.html" class="category-link">
+                <i class="bi bi-stars"></i> Ofertat
+            </a>
+
         </div>
     </nav>
 
-    <main class="container my-5">
-        <div class="row justify-content-center">
-            <div class="col-md-5">
-                <div class="product-card">
-                    <h2 class="text-center mb-4">Kyçu në llogarinë tënde</h2>
+    <!-- LOGIN -->
+    <main class="login-main">
+        <div class="container">
 
-                    <form id="login-form">
-                        <div class="mb-3">
-                            <label for="email" class="form-label">Email</label>
-                            <input
-                                type="email"
-                                id="email"
-                                class="form-control"
-                                placeholder="Shkruaj email-in"
-                                required
-                            >
-                        </div>
+            <div class="login-layout">
 
-                        <div class="mb-3">
-                            <label for="password" class="form-label">Fjalëkalimi</label>
-                            <input
-                                type="password"
-                                id="password"
-                                class="form-control"
-                                placeholder="Shkruaj fjalëkalimin"
-                                required
-                            >
-                        </div>
+                <!-- LEFT DECORATION -->
+                <section class="login-decoration">
 
-                        <button type="submit" id="login-button"
-                                class="btn btn-success w-100">
+                    <span class="hero-label">WELCOME BACK ♡</span>
+
+                    <div class="hero-circle">
+
+                        <span class="circle-top">YOUR LITTLE</span>
+
+                        <span class="circle-main">
+                            happy<br>
+                            place.
+                        </span>
+
+                        <span class="circle-bottom">SHOP • LOVE • REPEAT</span>
+
+                    </div>
+
+                    <h2>Mirë se u ktheve!</h2>
+
+                    <p>
+                        Bota jote e produkteve të preferuara
+                        është vetëm një klikim larg.
+                    </p>
+
+                </section>
+
+                <!-- LOGIN FORM -->
+                <section class="login-form-section">
+
+                    <span class="section-label">YOUR ACCOUNT ✿</span>
+
+                    <h1>Kyçu në <span style="color: var(--pink-dark)">llogari.</span></h1>
+
+                    <p>Shkruaj të dhënat për t'u kyçur.</p>
+
+                    <form id="login-form" class="login-form-card">
+
+                        <label for="email">Email adresa</label>
+
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="name@example.com"
+                            autocomplete="email"
+                            required
+                        >
+
+                        <label for="password">Fjalëkalimi</label>
+
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Shkruaj fjalëkalimin"
+                            autocomplete="current-password"
+                            required
+                        >
+
+                        <button type="submit" class="login-submit-button">
                             Kyçu
+                            <i class="bi bi-arrow-right ms-2"></i>
                         </button>
 
-                        <div id="login-message" class="mt-3"></div>
+                        <div id="login-message" class="login-message"></div>
+
                     </form>
-                </div>
+
+                </section>
+
             </div>
+
         </div>
     </main>
 
+    <!-- FOOTER -->
+    <footer class="main-footer">
+        <div class="container">
+
+            <div class="footer-content">
+
+                <div class="footer-brand">
+
+                    <a href="index.html" class="logo footer-logo">
+                        <span class="logo-symbol">✿</span>
+                        <span class="logo-text">porosi<span class="logo-dot">.</span></span>
+                    </a>
+
+                    <p>Gjithçka që të duhet, në një vend.</p>
+
+                    <div class="footer-social">
+                        MADE WITH ♡ IN KOSOVO
+                    </div>
+
+                </div>
+
+                <div class="footer-links">
+
+                    <h4>Quick links</h4>
+
+                    <a href="index.html">Ballina</a>
+                    <a href="index.html">Produktet</a>
+                    <a href="cart.html">Shporta</a>
+                    <a href="login.html">Llogaria</a>
+
+                </div>
+
+                <div class="footer-links">
+
+                    <h4>Na kontakto</h4>
+
+                    <p><i class="bi bi-envelope me-2"></i> info@porosi.com</p>
+                    <p><i class="bi bi-geo-alt me-2"></i> Kosovë</p>
+
+                </div>
+
+            </div>
+
+            <div class="footer-bottom">
+
+                <p>© 2026 porosi. Të gjitha të drejtat e rezervuara.</p>
+
+                <span>SHOP • LOVE • REPEAT</span>
+
+            </div>
+
+        </div>
+    </footer>
+
     <script src="js/services/api.js"></script>
     <script src="js/pages/login.js"></script>
+
 </body>
 </html>
