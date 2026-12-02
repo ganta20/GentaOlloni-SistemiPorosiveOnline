@@ -95,7 +95,6 @@ function orders_get($user, $id)
 {
     $order = find_order($user, $id);
     if (!$order) {
-        // 404 edhe kur porosia i përket dikujt tjetër: nuk zbulojmë ekzistencën.
         json_error(404, 'ORDER_NOT_FOUND', 'Porosia nuk ekziston.');
     }
     json_success($order);
@@ -104,25 +103,33 @@ function orders_get($user, $id)
 function orders_create($user)
 {
     $input = get_json_input();
+    $pdo   = getPDO();
 
     $addressId = $input['address_id'] ?? null;
-    if (filter_var($addressId, FILTER_VALIDATE_INT) === false) {
-        json_error(422, 'VALIDATION_ERROR', 'Adresa është e detyrueshme.', [
-            'address_id' => 'Jepni një address_id të vlefshëm.',
-        ]);
-    }
+    $street    = trim($input['street'] ?? '');
+    $city      = trim($input['city'] ?? '');
+    $phone     = trim($input['phone'] ?? '');
 
-    $pdo = getPDO();
+    if (filter_var($addressId, FILTER_VALIDATE_INT) === false && ($street === '' || $city === '' || $phone === '')) {
+        json_error(422, 'VALIDATION_ERROR', 'Adresa e dërgesës (qyteti, rruga dhe telefoni) është e detyrueshme.');
+    }
 
     try {
         $pdo->beginTransaction();
 
-        // Adresa duhet t'i përkasë këtij përdoruesi.
-        $stmt = $pdo->prepare('SELECT id FROM addresses WHERE id = ? AND user_id = ?');
-        $stmt->execute([(int) $addressId, $user['id']]);
-        if (!$stmt->fetch()) {
-            $pdo->rollBack();
-            json_error(422, 'INVALID_ADDRESS', 'Adresa nuk ekziston ose nuk është e juaja.');
+        // Nëse nuk vjen address_id, krijo adresën e re nga fushat e checkout-it
+        if (filter_var($addressId, FILTER_VALIDATE_INT) === false) {
+            $stmt = $pdo->prepare('INSERT INTO addresses (user_id, street, city, phone) VALUES (?, ?, ?, ?)');
+            $stmt->execute([$user['id'], $street, $city, $phone]);
+            $addressId = (int) $pdo->lastInsertId();
+        } else {
+            // Adresa duhet t'i përkasë këtij përdoruesi.
+            $stmt = $pdo->prepare('SELECT id FROM addresses WHERE id = ? AND user_id = ?');
+            $stmt->execute([(int) $addressId, $user['id']]);
+            if (!$stmt->fetch()) {
+                $pdo->rollBack();
+                json_error(422, 'INVALID_ADDRESS', 'Adresa nuk ekziston ose nuk është e juaja.');
+            }
         }
 
         // Shporta e përdoruesit; FOR UPDATE bllokon rreshtat e produkteve gjatë transaksionit.
@@ -168,7 +175,6 @@ function orders_create($user)
         $reduceStock = $pdo->prepare('UPDATE products SET stock = stock - ? WHERE id = ?');
 
         foreach ($cart as $row) {
-            // unit_price ruan çmimin në momentin e porosisë.
             $insertItem->execute([$orderId, $row['product_id'], $row['quantity'], $row['price']]);
             $reduceStock->execute([$row['quantity'], $row['product_id']]);
         }
@@ -205,7 +211,6 @@ function orders_update_status($user, $id)
         json_error(404, 'ORDER_NOT_FOUND', 'Porosia nuk ekziston.');
     }
 
-    // Klienti mund vetëm ta anulojë porosinë e vet kur është pending.
     if ($user['role'] !== 'admin') {
         if ($status !== 'cancelled') {
             json_error(403, 'FORBIDDEN', 'Mund vetëm ta anuloni porosinë.');
@@ -229,7 +234,6 @@ function orders_update_status($user, $id)
         $stmt = $pdo->prepare('UPDATE orders SET status = ? WHERE id = ?');
         $stmt->execute([$status, $id]);
 
-        // Anulimi kthen stokun.
         if ($status === 'cancelled') {
             $restock = $pdo->prepare('UPDATE products SET stock = stock + ? WHERE id = ?');
             foreach ($order['items'] as $item) {
@@ -237,7 +241,6 @@ function orders_update_status($user, $id)
             }
         }
 
-        // Kur porosia dorëzohet, pagesa (cash on delivery) shënohet e paguar.
         if ($status === 'delivered') {
             $stmt = $pdo->prepare("UPDATE payments SET status = 'paid' WHERE order_id = ?");
             $stmt->execute([$id]);

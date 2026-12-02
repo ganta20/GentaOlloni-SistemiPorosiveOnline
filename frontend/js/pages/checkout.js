@@ -4,6 +4,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const totalEl = document.getElementById("checkout-total");
     const checkoutForm = document.getElementById("checkout-form");
     const messageEl = document.getElementById("checkout-message");
+    const submitBtn = document.getElementById("place-order-btn");
 
     let cartItems = [];
     let totalAmount = 0;
@@ -37,32 +38,44 @@ document.addEventListener("DOMContentLoaded", async () => {
     subtotalEl.textContent = `€${totalAmount.toFixed(2)}`;
     totalEl.textContent = `€${totalAmount.toFixed(2)}`;
 
-    // 2. Dërgo porosinë te API ("orders")
+    // 2. Dërgo adresën dhe porosinë direkt te API ("orders")
     checkoutForm?.addEventListener("submit", async (e) => {
         e.preventDefault();
 
-        const orderPayload = {
-            city: document.getElementById("city").value.trim(),
-            postal_code: document.getElementById("postal_code").value.trim(),
-            street: document.getElementById("street").value.trim(),
-            phone: document.getElementById("phone").value.trim(),
-            payment_method: document.querySelector('input[name="payment_method"]:checked')?.value || "cash",
-            items: cartItems,
-            total: totalAmount
-        };
+        const city = document.getElementById("city").value.trim();
+        const postalCode = document.getElementById("postal_code").value.trim();
+        const streetRaw = document.getElementById("street").value.trim();
+        const phone = document.getElementById("phone").value.trim();
+
+        const street = postalCode ? `${streetRaw}, ${postalCode}` : streetRaw;
+
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Duke procesuar porosinë...";
+        }
 
         try {
             await apiRequest("orders", {
                 method: "POST",
-                body: JSON.stringify(orderPayload)
+                body: JSON.stringify({
+                    street: street,
+                    city: city,
+                    phone: phone
+                })
             });
 
             messageEl.style.color = "var(--sage-dark)";
-            messageEl.textContent = "Porosia u krye me sukses! Po ridrejtoheni...";
-            setTimeout(() => window.location.href = "profile.html", 1500);
+            messageEl.textContent = "Porosia u krye me sukses! Po ridrejtoheni te profili...";
+            setTimeout(() => {
+                window.location.href = "profile.html";
+            }, 1500);
         } catch (error) {
             messageEl.style.color = "var(--pink-dark)";
             messageEl.textContent = error.message || "Gabim gjatë dërgimit të porosisë.";
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `Konfirmo porosinë <i class="bi bi-check2-circle ms-1"></i>`;
+            }
         }
     });
 });
