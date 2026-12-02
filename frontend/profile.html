@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Llogaria ime | porosi.</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/theme-override.css">
+</head>
+<body class="profile-page">
+
+    <!-- ANNOUNCEMENT -->
+    <div class="announcement-bar">
+        <p>✿ MIRËSEVINI NË POROSI. — GJITHÇKA QË TË DUHET, NË NJË VEND ✿</p>
+    </div>
+
+    <!-- HEADER -->
+    <header class="main-header">
+        <div class="container header-content">
+            <a href="index.html" class="logo">
+                <span class="logo-symbol">✿</span>
+                <span class="logo-text">porosi<span class="logo-dot">.</span></span>
+            </a>
+
+            <form class="search-box" action="index.html">
+                <input type="text" id="search-input" placeholder="Çfarë po kërkon sot?">
+                <button type="submit" id="search-button">
+                    <i class="bi bi-search"></i>
+                </button>
+            </form>
+
+            <div class="header-actions">
+                <a href="profile.html" class="header-action">
+                    <i class="bi bi-person-circle"></i>
+                    <span>Llogaria</span>
+                </a>
+                <a href="cart.html" class="header-action">
+                    <i class="bi bi-bag-heart"></i>
+                    <span>Shporta</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- NAVIGATION -->
+    <nav class="category-navigation">
+        <div class="container category-links">
+            <a href="index.html" class="category-link">
+                <i class="bi bi-house"></i> Ballina
+            </a>
+            <a href="index.html#products-section" class="category-link">
+                <i class="bi bi-grid"></i> Produktet
+            </a>
+            <a href="index.html#products-section" class="category-link">
+                <i class="bi bi-stars"></i> Ofertat
+            </a>
+        </div>
+    </nav>
+
+    <!-- PROFILE & ORDERS -->
+    <main class="cart-main">
+        <div class="container">
+            <div class="d-flex flex-wrap justify-content-between align-items-end mb-4">
+                <div class="cart-page-heading mb-0">
+                    <span class="section-label">MY SPACE ✿</span>
+                    <h1>Llogaria <span class="accent-pink">ime.</span></h1>
+                    <p class="mb-0">Menaxho të dhënat e tua dhe ndiq porositë e fundit.</p>
+                </div>
+
+                <button id="logout-button" class="btn-y2k-primary" style="background-color: var(--sage-green); box-shadow: none;">
+                    <i class="bi bi-box-arrow-right me-2"></i> Dil nga llogaria
+                </button>
+            </div>
+
+            <div class="cart-layout">
+                <!-- HISTORIKU I POROSIVE -->
+                <section class="cart-products-section">
+                    <div class="cart-section-title">
+                        <h2>Porositë e mia</h2>
+                        <a href="index.html#products-section" class="continue-shopping">
+                            <i class="bi bi-plus-circle me-1"></i> Bli përsëri
+                        </a>
+                    </div>
+
+                    <div id="orders-container">
+                        <div class="cart-loading">
+                            <i class="bi bi-box-seam"></i>
+                            <p>Po ngarkohen porositë e tua...</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TË DHËNAT E KLIENTIT -->
+                <aside class="cart-summary">
+                    <div class="summary-card">
+                        <span class="summary-eyebrow">PROFILE DETAILS</span>
+                        <h2 id="profile-name">Përdoruesi</h2>
+
+                        <div class="summary-row">
+                            <span>Email</span>
+                            <strong id="profile-email">—</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span>Qyteti</span>
+                            <strong id="profile-city">—</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span>Adresa</span>
+                            <strong id="profile-address">—</strong>
+                        </div>
+                    </div>
+
+                    <div class="cart-promo-note">
+                        <span><i class="bi bi-stars" style="color: var(--sage-dark);"></i></span>
+                        <p>
+                            Faleminderit që je pjesë e komunitetit <strong>porosi.</strong> ♡
+                        </p>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="main-footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <a href="index.html" class="logo footer-logo">
+                        <span class="logo-symbol">✿</span>
+                        <span class="logo-text">porosi<span class="logo-dot">.</span></span>
+                    </a>
+                    <p>Gjithçka që të duhet, në një vend.</p>
+                    <div class="footer-social">MADE WITH ♡ IN KOSOVO</div>
+                </div>
+
+                <div class="footer-links">
+                    <h4>Quick links</h4>
+                    <a href="index.html">Ballina</a>
+                    <a href="index.html#products-section">Produktet</a>
+                    <a href="cart.html">Shporta</a>
+                    <a href="profile.html">Llogaria</a>
+                </div>
+
+                <div class="footer-links">
+                    <h4>Na kontakto</h4>
+                    <p><i class="bi bi-envelope me-2"></i> info@porosi.com</p>
+                    <p><i class="bi bi-geo-alt me-2"></i> Kosovë</p>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>© 2026 porosi. Të gjitha të drejtat e rezervuara.</p>
+                <span>SHOP • LOVE • REPEAT</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/services/api.js"></script>
+    <script src="js/pages/profile.js"></script>
+</body>
+</html>
