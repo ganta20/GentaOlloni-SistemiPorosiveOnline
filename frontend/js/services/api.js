@@ -1,5 +1,5 @@
 
-const API_URL = "http://localhost/porosi/backend/api";
+const API_URL = "http://localhost/GentaOlloni-SistemiPorosiveOnline/backend/api";
 
 async function apiRequest(endpoint, options = {}) {
     try {

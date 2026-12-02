@@ -2,14 +2,16 @@ document.getElementById("register-form")?.addEventListener("submit", async (e) =
     e.preventDefault();
     const messageEl = document.getElementById("register-message");
 
+    const nameValue = document.getElementById("name").value.trim();
     const payload = {
-        name: document.getElementById("name").value.trim(),
+        full_name: nameValue,
+        name: nameValue,
         email: document.getElementById("email").value.trim(),
         password: document.getElementById("password").value
     };
 
     try {
-        await apiRequest("register", {
+        await apiRequest("auth/register", {
             method: "POST",
             body: JSON.stringify(payload)
         });
