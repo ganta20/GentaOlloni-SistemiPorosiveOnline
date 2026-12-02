@@ -1,6 +1,6 @@
 <?php
-// Endpoint-et e autentikimit: login, logout, me.
-// Thirren nga api/index.php me $action = 'login' | 'logout' | 'me'.
+// Endpoint-et e autentikimit: register, login, logout, me.
+// Thirren nga api/index.php me $action = 'register' | 'login' | 'logout' | 'me'.
 
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../helpers/auth.php';
@@ -8,6 +8,13 @@ require_once __DIR__ . '/../helpers/auth.php';
 function handle_auth($method, $action)
 {
     switch ($action) {
+        case 'register':
+            if ($method !== 'POST') {
+                json_error(405, 'METHOD_NOT_ALLOWED', 'Përdorni POST.');
+            }
+            auth_register();
+            break;
+
         case 'login':
             if ($method !== 'POST') {
                 json_error(405, 'METHOD_NOT_ALLOWED', 'Përdorni POST.');
@@ -32,6 +39,41 @@ function handle_auth($method, $action)
         default:
             json_error(404, 'NOT_FOUND', 'Endpoint-i nuk ekziston.');
     }
+}
+
+function auth_register()
+{
+    $input     = get_json_input();
+    $full_name = trim($input['full_name'] ?? $input['name'] ?? '');
+    $email     = trim($input['email'] ?? '');
+    $password  = $input['password'] ?? '';
+
+    if ($full_name === '' || $email === '' || $password === '') {
+        json_error(422, 'VALIDATION_ERROR', 'Të gjitha fushat janë të detyrueshme.');
+    }
+
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        json_error(422, 'VALIDATION_ERROR', 'Email adresa nuk është e vlefshme.');
+    }
+
+    if (strlen($password) < 6) {
+        json_error(422, 'VALIDATION_ERROR', 'Fjalëkalimi duhet të ketë të paktën 6 karaktere.');
+    }
+
+    $pdo = getPDO();
+    $check = $pdo->prepare('SELECT id FROM users WHERE email = ?');
+    $check->execute([$email]);
+    if ($check->fetch()) {
+        json_error(409, 'EMAIL_EXISTS', 'Ky email është i regjistruar tashmë.');
+    }
+
+    $hash = password_hash($password, PASSWORD_DEFAULT);
+    $stmt = $pdo->prepare(
+        'INSERT INTO users (full_name, email, password_hash, role) VALUES (?, ?, ?, ?)'
+    );
+    $stmt->execute([$full_name, $email, $hash, 'customer']);
+
+    json_success(['message' => 'Llogaria u krijua me sukses.'], 201);
 }
 
 function auth_login()

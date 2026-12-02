@@ -21,6 +21,11 @@ $resource = $parts[0] ?? '';
 $second   = $parts[1] ?? null;
 
 switch ($resource) {
+
+case 'cart':
+    require_once __DIR__ . '/cart.php';
+    handle_cart($method);
+    break;
     case 'auth':
         require_once __DIR__ . '/auth.php';
         handle_auth($method, $second ?? '');
