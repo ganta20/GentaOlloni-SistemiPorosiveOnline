@@ -1,490 +1,153 @@
-
-/* =========================================
-   POROSI. — PRODUCTS PAGE
-   ========================================= */
-
 let allProducts = [];
-let activeCategory = "all";
-let searchTerm = "";
 
-/* CATEGORY ICONS */
-function getProductIcon(product) {
-    const category = String(product.category_id || "").toLowerCase();
-    const name = String(product.name || product.title || "").toLowerCase();
-
-    if (
-        category === "1" ||
-        name.includes("kufje") ||
-        name.includes("headphone")
-    ) {
-        return "bi-headphones";
-    }
-
-    if (
-        category === "2" ||
-        name.includes("çant") ||
-        name.includes("bag")
-    ) {
-        return "bi-bag-heart";
-    }
-
-    if (
-        category === "3" ||
-        name.includes("shpi") ||
-        name.includes("home")
-    ) {
-        return "bi-house-heart";
-    }
-
-    if (
-        name.includes("telefon") ||
-        name.includes("phone")
-    ) {
-        return "bi-phone";
-    }
-
-    if (
-        name.includes("orë") ||
-        name.includes("watch")
-    ) {
-        return "bi-watch";
-    }
-
-    if (
-        name.includes("laptop") ||
-        name.includes("kompjuter")
-    ) {
-        return "bi-laptop";
-    }
-
-    return "bi-box-seam";
-}
-
-/* CATEGORY NAME */
-function getProductCategory(product) {
-    return (
-        product.category_name ||
-        product.category ||
-        product.categoryName ||
-        "Produkt"
-    );
-}
-
-/* PRODUCT PRICE */
-function getProductPrice(product) {
-    const price = Number(product.price || 0);
-    return price.toFixed(2);
-}
-
-/* PRODUCT STOCK */
-function getProductStock(product) {
-    return Number(
-        product.stock ??
-        product.quantity ??
-        product.stock_quantity ??
-        0
-    );
-}
-
-/* CHECK PRODUCT AVAILABILITY */
-function isProductAvailable(product) {
-    return getProductStock(product) > 0;
-}
-
-/* PRODUCT BADGE */
-function getProductBadge(product) {
-    if (!isProductAvailable(product)) {
-        return {
-            text: "SOLD OUT",
-            className: "out-of-stock"
-        };
-    }
-
-    if (
-        product.is_new ||
-        product.new ||
-        product.isNew
-    ) {
-        return {
-            text: "NEW",
-            className: ""
-        };
-    }
-
-    if (
-        product.discount ||
-        product.discount_percent ||
-        product.sale_price
-    ) {
-        return {
-            text: "SALE",
-            className: ""
-        };
-    }
-
-    return {
-        text: "FAVORITE",
-        className: ""
-    };
-}
-
-/* CREATE PRODUCT CARD */
-function createProductCard(product) {
-    const productName =
-        product.name ||
-        product.title ||
-        "Produkt";
-
-    const description =
-        product.description ||
-        "Produkt i përzgjedhur nga porosi.";
-
-    const category = getProductCategory(product);
-    const icon = getProductIcon(product);
-    const price = getProductPrice(product);
-    const stock = getProductStock(product);
-    const badge = getProductBadge(product);
-    const available = isProductAvailable(product);
-
-    const productId = product.id || product.product_id;
-
-    return `
-        <div class="col-6 col-md-4 col-lg-3">
-            <article class="product-card">
-
-                <div class="product-visual">
-
-                    <span class="product-badge ${badge.className}">
-                        ${badge.text}
-                    </span>
-
-                    <i class="bi ${icon}"></i>
-
-                </div>
-
-                <div class="product-info">
-
-                    <span class="product-category">
-                        ${escapeHTML(category)}
-                    </span>
-
-                    <h3>
-                        ${escapeHTML(productName)}
-                    </h3>
-
-                    <p class="product-description">
-                        ${escapeHTML(description)}
-                    </p>
-
-                    <p class="product-stock ${
-                        available ? "" : "unavailable"
-                    }">
-                        ${
-                            available
-                                ? `✓ ${stock} në stok`
-                                : "✕ Nuk ka në stok"
-                        }
-                    </p>
-
-                    <div class="product-price">
-                        €${price}
-                    </div>
-
-                    <button
-                        class="add-to-cart-btn"
-                        data-product-id="${productId}"
-                        ${available ? "" : "disabled"}
-                    >
-                        ${
-                            available
-                                ? '<i class="bi bi-bag-plus me-2"></i> Shto në shportë'
-                                : "Nuk është në dispozicion"
-                        }
-                    </button>
-
-                </div>
-
-            </article>
-        </div>
-    `;
-}
-
-/* ESCAPE HTML */
-function escapeHTML(value) {
-    return String(value)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-}
-
-/* FILTER PRODUCTS */
-function getFilteredProducts() {
-    return allProducts.filter(product => {
-        const name = String(
-            product.name ||
-            product.title ||
-            ""
-        ).toLowerCase();
-
-        const description = String(
-            product.description || ""
-        ).toLowerCase();
-
-        const category = String(
-            getProductCategory(product)
-        ).toLowerCase();
-
-        const matchesSearch =
-            name.includes(searchTerm) ||
-            description.includes(searchTerm) ||
-            category.includes(searchTerm);
-
-        const matchesCategory =
-            activeCategory === "all" ||
-            category.includes(activeCategory) ||
-            name.includes(activeCategory);
-
-        const matchesOffers =
-            activeCategory !== "offers" ||
-            product.discount ||
-            product.discount_percent ||
-            product.sale_price ||
-            product.is_sale;
-
-        return (
-            matchesSearch &&
-            matchesCategory &&
-            matchesOffers
-        );
-    });
-}
-
-/* RENDER PRODUCTS */
-function renderProducts() {
+async function loadProducts() {
     const container = document.getElementById("products-container");
-
     if (!container) return;
 
-    const filteredProducts = getFilteredProducts();
+    container.innerHTML = `
+        <div class="col-12 text-center py-5">
+            <p class="text-muted">Po ngarkohen produktet...</p>
+        </div>
+    `;
 
-    if (filteredProducts.length === 0) {
+    try {
+        const response = await apiRequest("products");
+        allProducts = response.data || response || [];
+        renderProducts(allProducts);
+    } catch (error) {
         container.innerHTML = `
-            <div class="col-12">
-                <div class="products-empty">
+            <div class="col-12 text-center py-4">
+                <p class="text-danger">Nuk u arrit të ngarkohen produktet.</p>
+            </div>
+        `;
+        console.error(error);
+    }
+}
 
-                    <i class="bi bi-search"></i>
+function renderProducts(products) {
+    const container = document.getElementById("products-container");
+    if (!container) return;
 
-                    <h3>Nuk u gjet asnjë produkt</h3>
-
-                    <p>
-                        Provo të kërkosh me një emër tjetër
-                        ose zgjidh një kategori tjetër.
-                    </p>
-
-                </div>
+    if (!products.length) {
+        container.innerHTML = `
+            <div class="col-12 text-center py-5">
+                <p class="text-muted">Nuk u gjet asnjë produkt.</p>
             </div>
         `;
         return;
     }
 
-    container.innerHTML = filteredProducts
-        .map(createProductCard)
-        .join("");
+    container.innerHTML = products.map((product, index) => {
+        const price = Number(product.price || 0).toFixed(2);
+        const image = product.image || product.image_url || "https://via.placeholder.com/300x260/fdf2f5/d96b8a?text=porosi.";
+        const badgeText = index % 2 === 0 ? "NEW" : "FAVORITE";
+        const badgeStyle = index % 2 === 0
+            ? "background-color: var(--sage-green); color: #fff;"
+            : "background-color: var(--pink-primary); color: #fff;";
 
-    attachAddToCartEvents();
-}
+        return `
+            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                <div class="card h-100 position-relative p-2">
+                    <span class="badge rounded-pill position-absolute top-0 start-0 m-3 px-3 py-1" style="${badgeStyle} font-size: 0.7rem; letter-spacing: 0.05em; z-index: 2;">
+                        ${badgeText}
+                    </span>
 
-/* ADD TO CART EVENTS */
-function attachAddToCartEvents() {
-    const buttons = document.querySelectorAll(
-        ".add-to-cart-btn:not(:disabled)"
-    );
+                    <button type="button" class="btn btn-sm position-absolute top-0 end-0 m-2 border-0 bg-transparent fs-5" style="color: var(--pink-dark); z-index: 2;" onclick="this.classList.toggle('text-danger')">
+                        <i class="bi bi-heart"></i>
+                    </button>
 
-    buttons.forEach(button => {
-        button.addEventListener("click", async function () {
-            const productId = this.dataset.productId;
+                    <div style="height: 210px; overflow: hidden; border-radius: 16px; background: var(--pink-soft);">
+                        <img src="${image}" alt="${product.name}" class="w-100 h-100" style="object-fit: cover;">
+                    </div>
 
-            const product = allProducts.find(item =>
-                String(item.id || item.product_id) ===
-                String(productId)
-            );
+                    <div class="card-body d-flex flex-column justify-content-between pt-3 px-2 pb-2">
+                        <div>
+                            <h5 class="card-title fw-bold mb-1" style="font-size: 1rem;">${product.name}</h5>
+                            <p class="card-text text-muted small mb-2" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                                ${product.description || "Produkt cilësor nga koleksioni i ri porosi."}
+                            </p>
+                        </div>
 
-            if (!product) return;
-
-            if (typeof addToCart === "function") {
-                await addToCart(product);
-
-                this.innerHTML =
-                    '<i class="bi bi-check2"></i> U shtua!';
-
-                this.classList.add("added");
-
-                setTimeout(() => {
-                    if (this.isConnected) {
-                        this.innerHTML =
-                            '<i class="bi bi-bag-plus me-2"></i> Shto në shportë';
-
-                        this.classList.remove("added");
-                    }
-                }, 1500);
-            } else {
-                console.error("addToCart() nuk u gjet.");
-            }
-        });
-    });
-}
-
-/* SEARCH */
-function setupSearch() {
-    const searchInput = document.getElementById("search-input");
-    const searchButton = document.getElementById("search-button");
-
-    if (!searchInput) return;
-
-    searchInput.addEventListener("input", function () {
-        searchTerm = this.value.trim().toLowerCase();
-        renderProducts();
-    });
-
-    if (searchButton) {
-        searchButton.addEventListener("click", function () {
-            searchTerm = searchInput.value.trim().toLowerCase();
-            renderProducts();
-        });
-    }
-
-    searchInput.addEventListener("keydown", function (event) {
-        if (event.key === "Enter") {
-            event.preventDefault();
-            searchTerm = this.value.trim().toLowerCase();
-            renderProducts();
-        }
-    });
-}
-
-/* CATEGORY FILTER */
-function setupCategoryFilters() {
-    const categoryLinks = document.querySelectorAll(
-        ".category-link[data-category]"
-    );
-
-    categoryLinks.forEach(link => {
-        link.addEventListener("click", function (event) {
-            event.preventDefault();
-
-            activeCategory = this.dataset.category || "all";
-
-            categoryLinks.forEach(item => {
-                item.classList.remove("active");
-            });
-
-            this.classList.add("active");
-
-            renderProducts();
-
-            const productsSection =
-                document.getElementById("products-section");
-
-            if (productsSection) {
-                productsSection.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start"
-                });
-            }
-        });
-    });
-}
-
-/* LOADING */
-function showProductsLoading() {
-    const container = document.getElementById("products-container");
-
-    if (!container) return;
-
-    container.innerHTML = `
-        <div class="col-12">
-            <div class="products-loading">
-
-                <div class="spinner-border" role="status">
-                    <span class="visually-hidden">Loading...</span>
+                        <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top" style="border-color: #f3eaec !important;">
+                            <span class="fw-extrabold fs-5" style="color: var(--text-main);">€${price}</span>
+                            <button type="button" class="btn btn-sm text-white px-3 py-2" onclick='handleAddToCart(${JSON.stringify(product).replace(/'/g, "&#39;")})'>
+                                <i class="bi bi-bag-plus me-1"></i> Shto
+                            </button>
+                        </div>
+                    </div>
                 </div>
-
-                <p>Po i përgatisim produktet për ty...</p>
-
             </div>
-        </div>
-    `;
+        `;
+    }).join("");
 }
 
-/* ERROR */
-function showProductsError() {
-    const container = document.getElementById("products-container");
+async function handleAddToCart(product) {
+    try {
+        await apiRequest("cart", {
+            method: "POST",
+            body: JSON.stringify({
+                product_id: Number(product.id),
+                quantity: 1
+            })
+        });
 
-    if (!container) return;
-
-    container.innerHTML = `
-        <div class="col-12">
-            <div class="products-error">
-
-                <i class="bi bi-cloud-slash"></i>
-
-                <h3>Produktet nuk u ngarkuan</h3>
-
-                <p>
-                    Kontrollo lidhjen dhe provo përsëri.
-                </p>
-
-                <button
-                    class="retry-button"
-                    id="retry-products"
-                >
-                    <i class="bi bi-arrow-clockwise me-1"></i>
-                    Provo përsëri
-                </button>
-
-            </div>
-        </div>
-    `;
-
-    const retryButton = document.getElementById("retry-products");
-
-    if (retryButton) {
-        retryButton.addEventListener("click", loadProducts);
+        updateCartBadge();
+        alert(`"${product.name}" u shtua në shportë!`);
+    } catch (error) {
+        alert(error.message || "Produkti nuk mund të shtohet në shportë.");
     }
 }
 
-/* LOAD PRODUCTS FROM API */
-async function loadProducts() {
-    showProductsLoading();
+async function updateCartBadge() {
+    const badge = document.getElementById("cart-badge");
+    if (!badge) return;
 
     try {
-        const response = await apiRequest("products");
-
-        if (
-            response &&
-            response.data &&
-            Array.isArray(response.data)
-        ) {
-            allProducts = response.data;
-        } else if (Array.isArray(response)) {
-            allProducts = response;
-        } else {
-            allProducts = [];
-        }
-
-        renderProducts();
-
-    } catch (error) {
-        console.error("Gabim gjatë ngarkimit të produkteve:", error);
-        showProductsError();
+        const res = await apiRequest("cart");
+        const items = res.data || [];
+        const totalQty = items.reduce((sum, item) => sum + Number(item.quantity || 1), 0);
+        badge.textContent = totalQty;
+    } catch (e) {
+        // Injoro nëse përdoruesi nuk është i kyçur
     }
 }
 
-/* INITIALIZE */
-document.addEventListener("DOMContentLoaded", function () {
-    setupSearch();
-    setupCategoryFilters();
+document.addEventListener("DOMContentLoaded", () => {
     loadProducts();
+    updateCartBadge();
+
+    // Kërkimi i produkteve
+    const searchForm = document.getElementById("search-form");
+    const searchInput = document.getElementById("search-input");
+
+    const filterBySearch = () => {
+        const term = (searchInput?.value || "").toLowerCase().trim();
+        const filtered = allProducts.filter(p =>
+            (p.name || "").toLowerCase().includes(term) ||
+            (p.description || "").toLowerCase().includes(term)
+        );
+        renderProducts(filtered);
+    };
+
+    searchForm?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        filterBySearch();
+    });
+    searchInput?.addEventListener("input", filterBySearch);
+
+    // Filtrimi sipas kategorive
+    document.querySelectorAll(".cat-card").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const cat = btn.dataset.category;
+            if (cat === "ofertat") {
+                renderProducts(allProducts);
+                return;
+            }
+            const filtered = allProducts.filter(p =>
+                String(p.category || p.category_name || "").toLowerCase().includes(cat) ||
+                String(p.name || "").toLowerCase().includes(cat)
+            );
+            renderProducts(filtered.length ? filtered : allProducts);
+        });
+    });
 });
