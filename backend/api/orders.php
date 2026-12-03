@@ -77,14 +77,19 @@ function find_order($user, $id)
 
 function orders_list($user)
 {
-    $sql    = 'SELECT id, user_id, address_id, status, total, created_at FROM orders';
+    $sql = 'SELECT o.id, o.user_id, o.address_id, o.status, o.total, o.created_at,
+                   u.name AS customer_name, u.email AS customer_email,
+                   a.city, a.street, a.phone
+            FROM orders o
+            JOIN users u ON u.id = o.user_id
+            LEFT JOIN addresses a ON a.id = o.address_id';
     $params = [];
 
     if ($user['role'] !== 'admin') {
-        $sql     .= ' WHERE user_id = ?';
+        $sql     .= ' WHERE o.user_id = ?';
         $params[] = $user['id'];
     }
-    $sql .= ' ORDER BY id DESC';
+    $sql .= ' ORDER BY o.id DESC';
 
     $stmt = getPDO()->prepare($sql);
     $stmt->execute($params);
@@ -134,9 +139,10 @@ function orders_create($user)
 
         // Shporta e përdoruesit; FOR UPDATE bllokon rreshtat e produkteve gjatë transaksionit.
         $stmt = $pdo->prepare(
-            'SELECT ci.product_id, ci.quantity, p.name, p.price, p.stock
+            'SELECT ci.product_id, ci.quantity, p.name, p.price, p.stock, c.name AS category
              FROM cart_items ci
              JOIN products p ON p.id = ci.product_id
+             LEFT JOIN categories c ON c.id = p.category_id
              WHERE ci.user_id = ?
              FOR UPDATE'
         );
@@ -148,9 +154,9 @@ function orders_create($user)
             json_error(422, 'CART_EMPTY', 'Shporta është bosh.');
         }
 
-        // Kontrollo stokun dhe llogarit totalin në server (jo nga klienti).
+        // Kontrollo stokun dhe llogarit totalin në server (me 15% zbritje për tekstilin).
         $total = 0;
-        foreach ($cart as $row) {
+        foreach ($cart as &$row) {
             if ($row['quantity'] > $row['stock']) {
                 $pdo->rollBack();
                 json_error(409, 'INSUFFICIENT_STOCK',
@@ -160,8 +166,22 @@ function orders_create($user)
                         'available'  => (int) $row['stock'],
                     ]);
             }
+
+            $text = mb_strtolower(($row['name'] ?? '') . ' ' . ($row['category'] ?? ''));
+            if (
+                strpos($text, 'tekstil') !== false ||
+                strpos($text, 'veshj') !== false ||
+                strpos($text, 'bluz') !== false ||
+                strpos($text, 'xhaket') !== false ||
+                strpos($text, 'maic') !== false ||
+                strpos($text, 'setr') !== false
+            ) {
+                $row['price'] = round((float) $row['price'] * 0.85, 2);
+            }
+
             $total += $row['quantity'] * $row['price'];
         }
+        unset($row);
 
         $stmt = $pdo->prepare(
             "INSERT INTO orders (user_id, address_id, status, total) VALUES (?, ?, 'pending', ?)"

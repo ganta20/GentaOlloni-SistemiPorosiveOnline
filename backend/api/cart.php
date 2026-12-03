@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../config/db.php';
@@ -33,15 +32,31 @@ function handle_cart($method)
 function cart_list($user)
 {
     $stmt = getPDO()->prepare(
-        'SELECT ci.product_id, p.name, p.price, p.stock, ci.quantity
+        'SELECT ci.product_id, p.name, p.price, p.stock, ci.quantity, c.name AS category
          FROM cart_items ci
          JOIN products p ON p.id = ci.product_id
+         LEFT JOIN categories c ON c.id = p.category_id
          WHERE ci.user_id = ?'
     );
 
     $stmt->execute([$user['id']]);
+    $items = $stmt->fetchAll();
 
-    json_success($stmt->fetchAll());
+    foreach ($items as &$item) {
+        $text = mb_strtolower(($item['name'] ?? '') . ' ' . ($item['category'] ?? ''));
+        if (
+            strpos($text, 'tekstil') !== false ||
+            strpos($text, 'veshj') !== false ||
+            strpos($text, 'bluz') !== false ||
+            strpos($text, 'xhaket') !== false ||
+            strpos($text, 'maic') !== false ||
+            strpos($text, 'setr') !== false
+        ) {
+            $item['price'] = round((float) $item['price'] * 0.85, 2);
+        }
+    }
+
+    json_success($items);
 }
 
 function cart_add($user)
@@ -138,9 +153,7 @@ function cart_delete($user)
     $input = get_json_input();
     $productId = $input['product_id'] ?? null;
 
-    // Nese dergohet product_id, largohet vetem ai produkt
     if ($productId !== null) {
-
         if (
             filter_var($productId, FILTER_VALIDATE_INT) === false ||
             $productId <= 0
@@ -159,7 +172,6 @@ function cart_delete($user)
         return;
     }
 
-    // Nese nuk dergohet product_id, zbrazet krejt shporta
     $stmt = getPDO()->prepare(
         'DELETE FROM cart_items WHERE user_id = ?'
     );

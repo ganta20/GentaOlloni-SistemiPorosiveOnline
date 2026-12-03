@@ -9,6 +9,37 @@ const PRODUCT_IMAGES = {
     6: "assets/Set Filxhanesh.png"
 };
 
+function isTextileProduct(product) {
+    const text = `${product.name || ""} ${product.category || ""} ${product.category_name || ""}`.toLowerCase();
+    return (
+        text.includes("tekstil") ||
+        text.includes("veshj") ||
+        text.includes("bluz") ||
+        text.includes("xhaket") ||
+        text.includes("maic") ||
+        text.includes("setr")
+    );
+}
+
+function getDiscountInfo(product) {
+    const originalPrice = Number(product.price || 0);
+    if (isTextileProduct(product)) {
+        const discountedPrice = Number((originalPrice * 0.85).toFixed(2));
+        return {
+            hasDiscount: true,
+            discountPercent: 15,
+            originalPrice: originalPrice.toFixed(2),
+            finalPrice: discountedPrice.toFixed(2)
+        };
+    }
+    return {
+        hasDiscount: false,
+        discountPercent: 0,
+        originalPrice: originalPrice.toFixed(2),
+        finalPrice: originalPrice.toFixed(2)
+    };
+}
+
 function getProductImage(product) {
     if (product.image || product.image_url) {
         return product.image || product.image_url;
@@ -65,12 +96,25 @@ function renderProducts(products) {
     }
 
     container.innerHTML = products.map((product, index) => {
-        const price = Number(product.price || 0).toFixed(2);
+        const pricing = getDiscountInfo(product);
         const image = getProductImage(product);
-        const badgeText = index % 2 === 0 ? "NEW" : "FAVORITE";
-        const badgeStyle = index % 2 === 0
-            ? "background-color: var(--sage-green); color: #fff;"
-            : "background-color: var(--pink-primary); color: #fff;";
+
+        const badgeText = pricing.hasDiscount
+            ? `-${pricing.discountPercent}% OFERTË`
+            : (index % 2 === 0 ? "NEW" : "FAVORITE");
+
+        const badgeStyle = pricing.hasDiscount
+            ? "background-color: #d96b8a; color: #fff;"
+            : (index % 2 === 0
+                ? "background-color: var(--sage-green); color: #fff;"
+                : "background-color: var(--pink-primary); color: #fff;");
+
+        const priceHtml = pricing.hasDiscount
+            ? `<div>
+                   <small class="text-muted text-decoration-line-through d-block" style="font-size: 0.8rem; line-height: 1;">€${pricing.originalPrice}</small>
+                   <span class="fw-extrabold fs-5" style="color: #d96b8a;">€${pricing.finalPrice}</span>
+               </div>`
+            : `<span class="fw-extrabold fs-5" style="color: var(--text-main);">€${pricing.finalPrice}</span>`;
 
         return `
             <div class="col-12 col-sm-6 col-md-4 col-lg-3">
@@ -96,7 +140,7 @@ function renderProducts(products) {
                         </div>
 
                         <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top" style="border-color: #f3eaec !important;">
-                            <span class="fw-extrabold fs-5" style="color: var(--text-main);">€${price}</span>
+                            ${priceHtml}
                             <button type="button" class="btn btn-sm text-white px-3 py-2" onclick='handleAddToCart(${JSON.stringify(product).replace(/'/g, "&#39;")})'>
                                 <i class="bi bi-bag-plus me-1"></i> Shto
                             </button>
@@ -165,9 +209,10 @@ document.addEventListener("DOMContentLoaded", () => {
     // Filtrimi sipas kategorive
     document.querySelectorAll(".cat-card").forEach(btn => {
         btn.addEventListener("click", () => {
-            const cat = btn.dataset.category;
+            const cat = (btn.dataset.category || "").toLowerCase();
             if (cat === "ofertat") {
-                renderProducts(allProducts);
+                const offersOnly = allProducts.filter(p => isTextileProduct(p));
+                renderProducts(offersOnly);
                 return;
             }
             const filtered = allProducts.filter(p =>
