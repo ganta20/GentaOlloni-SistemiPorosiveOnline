@@ -1,4 +1,5 @@
 let allProducts = [];
+let activeCategory = "";
 
 const PRODUCT_IMAGES = {
     1: "assets/kufje me tel.png",
@@ -58,6 +59,41 @@ function getProductImage(product) {
     return "https://via.placeholder.com/300x260/fdf2f5/d96b8a?text=porosi.";
 }
 
+function matchesCategory(product, catKey) {
+    const text = `${product.name || ""} ${product.description || ""} ${product.category || ""} ${product.category_name || ""}`.toLowerCase();
+
+    if (catKey.includes("ofertat")) {
+        return isTextileProduct(product);
+    }
+    if (catKey.includes("kufje")) {
+        return text.includes("kufje") || text.includes("dëgjuese") || text.includes("degjuese") || text.includes("audio");
+    }
+    if (catKey.includes("çant") || catKey.includes("cant")) {
+        return text.includes("çant") || text.includes("cant") || text.includes("çante") || text.includes("cante");
+    }
+    if (catKey.includes("shtëpi") || catKey.includes("shtepi")) {
+        return (
+            text.includes("shtëpi") ||
+            text.includes("shtepi") ||
+            text.includes("filxhan") ||
+            text.includes("llamb") ||
+            text.includes("tavolin") ||
+            text.includes("dekor")
+        );
+    }
+    if (catKey.includes("telefon")) {
+        return text.includes("telefon") || text.includes("iphone") || text.includes("samsung") || text.includes("powerbank");
+    }
+    if (catKey.includes("orë") || catKey.includes("ore")) {
+        return text.includes("orë") || text.includes("ore") || text.includes("smartwatch");
+    }
+    if (catKey.includes("laptop")) {
+        return text.includes("laptop") || text.includes("kompjuter") || text.includes("macbook");
+    }
+
+    return text.includes(catKey);
+}
+
 async function loadProducts() {
     const container = document.getElementById("products-container");
     if (!container) return;
@@ -89,7 +125,10 @@ function renderProducts(products) {
     if (!products.length) {
         container.innerHTML = `
             <div class="col-12 text-center py-5">
-                <p class="text-muted">Nuk u gjet asnjë produkt.</p>
+                <p class="text-muted mb-2">Nuk ka ende produkte në këtë kategori.</p>
+                <button type="button" class="btn btn-sm text-white px-3 py-2" style="background-color: var(--pink-dark);" onclick="resetCategoryFilter()">
+                    Shfaq të gjitha produktet
+                </button>
             </div>
         `;
         return;
@@ -152,6 +191,12 @@ function renderProducts(products) {
     }).join("");
 }
 
+function resetCategoryFilter() {
+    activeCategory = "";
+    document.querySelectorAll(".cat-card").forEach(c => c.classList.remove("active"));
+    renderProducts(allProducts);
+}
+
 async function handleAddToCart(product) {
     try {
         await apiRequest("cart", {
@@ -187,7 +232,6 @@ document.addEventListener("DOMContentLoaded", () => {
     loadProducts();
     updateCartBadge();
 
-    // Kërkimi i produkteve
     const searchForm = document.getElementById("search-form");
     const searchInput = document.getElementById("search-input");
 
@@ -206,20 +250,21 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     searchInput?.addEventListener("input", filterBySearch);
 
-    // Filtrimi sipas kategorive
     document.querySelectorAll(".cat-card").forEach(btn => {
         btn.addEventListener("click", () => {
-            const cat = (btn.dataset.category || "").toLowerCase();
-            if (cat === "ofertat") {
-                const offersOnly = allProducts.filter(p => isTextileProduct(p));
-                renderProducts(offersOnly);
+            const cat = (btn.dataset.category || btn.textContent || "").trim().toLowerCase();
+
+            if (activeCategory === cat) {
+                resetCategoryFilter();
                 return;
             }
-            const filtered = allProducts.filter(p =>
-                String(p.category || p.category_name || "").toLowerCase().includes(cat) ||
-                String(p.name || "").toLowerCase().includes(cat)
-            );
-            renderProducts(filtered.length ? filtered : allProducts);
+
+            activeCategory = cat;
+            document.querySelectorAll(".cat-card").forEach(c => c.classList.remove("active"));
+            btn.classList.add("active");
+
+            const filtered = allProducts.filter(p => matchesCategory(p, cat));
+            renderProducts(filtered);
         });
     });
 });

@@ -349,3 +349,46 @@ body {
         margin-inline: auto;
     }
 }
+
+/* =========================================
+   STICKY TOP BAR + NAVBAR & SAGE/PINK HERO CARD
+   ========================================= */
+
+.announcement-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1031;
+}
+
+.main-header {
+    position: sticky;
+    top: 34px;
+    z-index: 1030;
+    background-color: rgba(252, 250, 249, 0.96);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 16px rgba(217, 107, 138, 0.10);
+}
+
+/* Kartela e fotos porosi. në sage green */
+.hero-visual-card,
+.login-decoration {
+    background: linear-gradient(135deg, #dce8de 0%, #c6dbc9 100%) !important;
+    border: 1.5px solid #a8c4ac !important;
+    box-shadow: 0 18px 35px rgba(84, 120, 92, 0.18) !important;
+}
+
+/* Rrethi NEW COLLECTION në rozë të mbyllët si butonat */
+.hero-sticker-badge {
+    background: var(--pink-primary) !important;
+    border: 1.5px dashed #fdf2f5 !important;
+    color: #ffffff !important;
+    box-shadow: 0 8px 18px rgba(217, 107, 138, 0.30) !important;
+}
+
+/* Gjendja aktive e kategorisë së zgjedhur */
+.cat-card.active {
+    border-color: var(--sage-green);
+    background-color: var(--sage-soft);
+    color: var(--sage-dark);
+    box-shadow: 0 6px 16px rgba(84, 120, 92, 0.14);
+}
