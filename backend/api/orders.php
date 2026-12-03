@@ -78,7 +78,7 @@ function find_order($user, $id)
 function orders_list($user)
 {
     $sql = 'SELECT o.id, o.user_id, o.address_id, o.status, o.total, o.created_at,
-                   u.name AS customer_name, u.email AS customer_email,
+                   u.full_name AS customer_name, u.email AS customer_email,
                    a.city, a.street, a.phone
             FROM orders o
             JOIN users u ON u.id = o.user_id

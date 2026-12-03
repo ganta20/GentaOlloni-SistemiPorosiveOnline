@@ -1,5 +1,67 @@
 const API_URL = "http://localhost/GentaOlloni-SistemiPorosiveOnline/backend/api";
 
+function showY2kToast(message, type = "pink") {
+    const existing = document.getElementById("y2k-toast");
+    if (existing) existing.remove();
+
+    const isGreen = type === "green";
+    const bg = isGreen ? "#eef5ee" : "#fdf0f4";
+    const border = isGreen ? "#a9c5a9" : "#e8a5b8";
+    const text = isGreen ? "#3d5e3d" : "#9c3d59";
+    const badgeBg = isGreen ? "#7fa37f" : "#df7d98";
+
+    const toast = document.createElement("div");
+    toast.id = "y2k-toast";
+    toast.style.cssText = `
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 20px;
+        background: ${bg};
+        color: ${text};
+        border: 1.5px solid ${border};
+        border-radius: 18px;
+        box-shadow: 0 10px 25px rgba(223, 125, 152, 0.22);
+        font-family: inherit;
+        font-size: 0.95rem;
+        font-weight: 600;
+        max-width: 360px;
+        opacity: 0;
+        transform: translateY(16px);
+        transition: all 0.28s ease;
+    `;
+
+    toast.innerHTML = `
+        <span style="width: 28px; height: 28px; border-radius: 50%; background: ${badgeBg}; color: #fff;
+                     display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            ✿
+        </span>
+        <span>${message}</span>
+    `;
+
+    document.body.appendChild(toast);
+    requestAnimationFrame(() => {
+        toast.style.opacity = "1";
+        toast.style.transform = "translateY(0)";
+    });
+
+    setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(16px)";
+        setTimeout(() => toast.remove(), 300);
+    }, 3200);
+}
+
+window.alert = (msg) => {
+    const text = String(msg || "");
+    const isError = /gabim|nuk|dësht|pamjaftuesh/i.test(text);
+    showY2kToast(text, isError ? "pink" : "green");
+};
+
 async function apiRequest(endpoint, options = {}) {
     try {
         const response = await fetch(`${API_URL}/${endpoint}`, {
