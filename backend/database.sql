@@ -3,12 +3,6 @@
 -- Skema e databazës (MySQL / MariaDB), Raporti Teknik 2
 -- ============================================================
 
-DROP DATABASE IF EXISTS porosi_online;
-CREATE DATABASE porosi_online
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-USE porosi_online;
-
 -- ------------------------------------------------------------
 -- users: klientët dhe administratorët
 -- ------------------------------------------------------------
