@@ -188,7 +188,15 @@ function initAdminProductsPanel() {
 document.addEventListener("DOMContentLoaded", async () => {
     const ordersContainer = document.getElementById("orders-container");
     const sectionTitle = document.querySelector(".cart-section-title h2");
-    const user = JSON.parse(localStorage.getItem("user") || "{}");
+    let user;
+    try {
+        user = await getCurrentUser();
+        localStorage.setItem("user", JSON.stringify(user));
+    } catch (error) {
+        localStorage.removeItem("user");
+        window.location.href = "login.html";
+        return;
+    }
     const isAdmin = user.role === "admin";
     const fullName = user.full_name || user.name || "";
 

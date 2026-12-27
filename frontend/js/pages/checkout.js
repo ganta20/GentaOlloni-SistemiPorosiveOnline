@@ -17,6 +17,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     const cardDetailsEl = document.getElementById("card-details");
     const paymentRadios = document.querySelectorAll('input[name="payment_method"]');
 
+    try {
+        const user = await getCurrentUser();
+        localStorage.setItem("user", JSON.stringify(user));
+    } catch (error) {
+        localStorage.removeItem("user");
+        window.location.href = "login.html";
+        return;
+    }
+
     // Shfaq / fsheh fushat e kartelës sipas metodës së zgjedhur
     paymentRadios.forEach(radio => {
         radio.addEventListener("change", () => {

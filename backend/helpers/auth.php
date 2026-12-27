@@ -6,11 +6,40 @@ require_once __DIR__ . '/response.php';
 function start_session_once()
 {
     if (session_status() === PHP_SESSION_NONE) {
+        $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
         session_set_cookie_params([
+            'lifetime' => 0,
+            'path' => '/',
+            'secure' => $isSecure,
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
         session_start();
+
+        if (isset($_SESSION['last_activity']) && time() - $_SESSION['last_activity'] > 1800) {
+            $_SESSION = [];
+            session_regenerate_id(true);
+        }
+        $_SESSION['last_activity'] = time();
+    }
+}
+
+function csrf_token()
+{
+    start_session_once();
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+function require_valid_csrf()
+{
+    start_session_once();
+    $provided = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    if (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $provided)) {
+        json_error(403, 'CSRF_INVALID', 'Kërkesa nuk mund të verifikohet. Rifreskoni faqen dhe provoni përsëri.');
     }
 }
 

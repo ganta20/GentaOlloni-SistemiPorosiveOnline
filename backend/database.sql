@@ -132,7 +132,7 @@ CREATE TABLE order_items (
 CREATE TABLE payments (
   id        INT UNSIGNED NOT NULL AUTO_INCREMENT,
   order_id  INT UNSIGNED NOT NULL,
-  method    ENUM('cash_on_delivery') NOT NULL DEFAULT 'cash_on_delivery',
+  method    ENUM('cash_on_delivery','card') NOT NULL DEFAULT 'cash_on_delivery',
   status    ENUM('pending','paid') NOT NULL DEFAULT 'pending',
   PRIMARY KEY (id),
   UNIQUE KEY uq_payments_order (order_id),
@@ -141,20 +141,16 @@ CREATE TABLE payments (
     ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- ============================================================
--- TË DHËNA TESTUESE
--- Fjalëkalimet: admin@test.com -> Admin123!
---               klient@test.com -> Klient123!
--- ============================================================
+-- Tentativat e dështuara të kyçjes, të kufizuara sipas emailit dhe IP-së.
+CREATE TABLE login_attempts (
+  id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  attempt_key  CHAR(64) NOT NULL,
+  attempted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_login_attempts_key_time (attempt_key, attempted_at)
+) ENGINE=InnoDB;
 
-INSERT INTO users (full_name, email, password_hash, role) VALUES
-('Administratori', 'admin@test.com',
- '$2y$10$bbxU.HgXcRijUQp5EPeBiOkco5.SSvLxWI6ovmcV1u5aaXiGk1Gt6', 'admin'),
-('Arben Krasniqi', 'klient@test.com',
- '$2y$10$FbAP9T8YObw1PIN/2gxk/u9Fl9nlBeqA51N0JrrinNgBXE8GDlHBm', 'customer');
-
-INSERT INTO addresses (user_id, street, city, phone) VALUES
-(2, 'Rruga e Shkodrës 12', 'Prizren', '044111222');
+-- Llogaritë dhe porositë testuese nuk vendosen në databazën e projektit.
 
 INSERT INTO categories (name) VALUES
 ('Elektronikë'), ('Veshje'), ('Shtëpi');
@@ -166,17 +162,3 @@ INSERT INTO products (category_id, name, description, price, stock) VALUES
 (2, 'Xhaketë dimri',       'Xhaketë e ngrohtë me kapuç.',     59.00, 15),
 (3, 'Llambë tavoline',     'Llambë LED me ndriçim të rregullueshëm.', 18.75, 30),
 (3, 'Set filxhanësh',      'Set me 6 filxhanë qeramike.',     21.00, 20);
-
-INSERT INTO cart_items (user_id, product_id, quantity) VALUES
-(2, 5, 1);
-
--- Një porosi shembull: 2 kufje + 1 bluzë = 2*12.50 + 15.00 = 40.00
-INSERT INTO orders (user_id, address_id, status, total) VALUES
-(2, 1, 'pending', 40.00);
-
-INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES
-(1, 1, 2, 12.50),
-(1, 3, 1, 15.00);
-
-INSERT INTO payments (order_id, method, status) VALUES
-(1, 'cash_on_delivery', 'pending');

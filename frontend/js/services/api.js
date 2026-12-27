@@ -12,6 +12,7 @@ function detectApiUrl() {
 }
 
 const API_URL = detectApiUrl();
+let csrfToken = null;
 
 function showY2kToast(message, type = "pink") {
     const existing = document.getElementById("y2k-toast");
@@ -89,13 +90,15 @@ window.alert = (msg) => {
 
 async function apiRequest(endpoint, options = {}) {
     try {
+        const method = String(options.method || "GET").toUpperCase();
+        const headers = { "Content-Type": "application/json", ...options.headers };
+        if (["POST", "PUT", "PATCH", "DELETE"].includes(method) && csrfToken) {
+            headers["X-CSRF-Token"] = csrfToken;
+        }
         const response = await fetch(`${API_URL}/${endpoint}`, {
             credentials: "include",
             ...options,
-            headers: {
-                "Content-Type": "application/json",
-                ...options.headers
-            }
+            headers
         });
 
         const result = await response.json();
@@ -106,12 +109,19 @@ async function apiRequest(endpoint, options = {}) {
             );
         }
 
+        if (result?.data?.csrf_token) csrfToken = result.data.csrf_token;
         return result;
 
     } catch (error) {
         console.error("API Error:", error);
         throw error;
     }
+}
+
+async function getCurrentUser() {
+    const result = await apiRequest("auth/me");
+    if (result?.data?.csrf_token) csrfToken = result.data.csrf_token;
+    return result.data;
 }
 
 document.addEventListener("DOMContentLoaded", () => {

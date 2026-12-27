@@ -33,7 +33,7 @@ function handle_auth($method, $action)
             if ($method !== 'GET') {
                 json_error(405, 'METHOD_NOT_ALLOWED', 'Përdorni GET.');
             }
-            json_success(require_login());
+            json_success(array_merge(require_login(), ['csrf_token' => csrf_token()]));
             break;
 
         default:
@@ -86,7 +86,16 @@ function auth_login()
         json_error(422, 'VALIDATION_ERROR', 'Email dhe fjalëkalimi janë të detyrueshëm.');
     }
 
-    $stmt = getPDO()->prepare(
+    $pdo = getPDO();
+    $pdo->exec('DELETE FROM login_attempts WHERE attempted_at <= (NOW() - INTERVAL 15 MINUTE)');
+    $attemptKey = hash('sha256', $email . '|' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+    $attempts = $pdo->prepare('SELECT COUNT(*) FROM login_attempts WHERE attempt_key = ? AND attempted_at > (NOW() - INTERVAL 15 MINUTE)');
+    $attempts->execute([$attemptKey]);
+    if ((int) $attempts->fetchColumn() >= 5) {
+        json_error(429, 'LOGIN_RATE_LIMIT', 'Shumë tentativa të pasuksesshme. Provoni përsëri pas 15 minutash.');
+    }
+
+    $stmt = $pdo->prepare(
         'SELECT id, full_name, email, password_hash, role FROM users WHERE email = ?'
     );
     $stmt->execute([$email]);
@@ -94,8 +103,13 @@ function auth_login()
 
     // Mesazh i njëjtë për email të gabuar dhe fjalëkalim të gabuar.
     if (!$user || !password_verify($password, $user['password_hash'])) {
+        $record = $pdo->prepare('INSERT INTO login_attempts (attempt_key) VALUES (?)');
+        $record->execute([$attemptKey]);
         json_error(401, 'INVALID_CREDENTIALS', 'Email ose fjalëkalim i gabuar.');
     }
+
+    $clear = $pdo->prepare('DELETE FROM login_attempts WHERE attempt_key = ?');
+    $clear->execute([$attemptKey]);
 
     start_session_once();
     session_regenerate_id(true);
@@ -107,7 +121,7 @@ function auth_login()
         'role'      => $user['role'],
     ];
 
-    json_success($_SESSION['user']);
+    json_success(array_merge($_SESSION['user'], ['csrf_token' => csrf_token()]));
 }
 
 function auth_logout()

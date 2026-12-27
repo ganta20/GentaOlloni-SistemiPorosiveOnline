@@ -20,6 +20,13 @@ $parts    = array_values(array_filter(explode('/', trim($route, '/')), 'strlen')
 $resource = $parts[0] ?? '';
 $second   = $parts[1] ?? null;
 
+// Cookie sessions require a CSRF token for every state-changing request.
+$isAuthBootstrap = $resource === 'auth' && in_array($second, ['login', 'register'], true);
+if (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true) && !$isAuthBootstrap) {
+    require_once __DIR__ . '/../helpers/auth.php';
+    require_valid_csrf();
+}
+
 switch ($resource) {
 
 case 'cart':
