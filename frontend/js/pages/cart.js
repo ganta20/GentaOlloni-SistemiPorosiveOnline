@@ -7,6 +7,15 @@ const CART_PRODUCT_IMAGES = {
     6: "assets/Set Filxhanesh.png"
 };
 
+function escapeHtml(value) {
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
 function getCartProductImage(product) {
     if (product.image || product.image_url) {
         return product.image || product.image_url;
@@ -52,7 +61,12 @@ async function displayCart() {
     const totalElement = document.getElementById("cart-total");
     const subtotalElement = document.getElementById("cart-subtotal");
 
-    container.innerHTML = `<p class="text-muted py-3">Duke u ngarkuar shporta...</p>`;
+    container.textContent = "";
+    const loadingMsg = document.createElement("p");
+    loadingMsg.className = "text-muted py-3";
+    loadingMsg.textContent = "Duke u ngarkuar shporta...";
+    container.appendChild(loadingMsg);
+
     if (totalElement) totalElement.textContent = "0.00 €";
     if (subtotalElement) subtotalElement.textContent = "€0.00";
 
@@ -81,7 +95,9 @@ async function displayCart() {
             const stock = Number(product.stock || 99);
             const productId = Number(product.product_id);
             const subtotal = price * quantity;
-            const image = getCartProductImage(product);
+            const safeImage = escapeHtml(getCartProductImage(product));
+            const safeName = escapeHtml(product.name);
+            const safeProductId = escapeHtml(productId);
 
             total += subtotal;
 
@@ -89,31 +105,31 @@ async function displayCart() {
                 <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 p-3 mb-3 rounded-4 border" style="background-color: #fff; border-color: #f3eaec !important; font-family: inherit;">
                     <div class="d-flex align-items-center gap-3">
                         <div style="width: 82px; height: 82px; flex-shrink: 0; border-radius: 14px; overflow: hidden; background: var(--pink-soft);">
-                            <img src="${image}" alt="${product.name}" class="w-100 h-100" style="object-fit: cover;">
+                            <img src="${safeImage}" alt="${safeName}" class="w-100 h-100" style="object-fit: cover;">
                         </div>
                         <div>
-                            <h6 class="fw-bold mb-1" style="color: var(--text-main); font-size: 1.05rem;">${product.name}</h6>
-                            <div class="text-muted small mb-1">Çmimi njësi: <span class="fw-semibold" style="color: var(--text-main);">€${price.toFixed(2)}</span></div>
+                            <h6 class="fw-bold mb-1" style="color: var(--text-main); font-size: 1.05rem;">${safeName}</h6>
+                            <div class="text-muted small mb-1">Çmimi njësi: <span class="fw-semibold" style="color: var(--text-main);">€${escapeHtml(price.toFixed(2))}</span></div>
                             <span class="badge rounded-pill px-2 py-1" style="background-color: var(--pink-soft); color: var(--pink-dark); font-weight: 600; font-size: 0.78rem;">
-                                Nëntotali: €${subtotal.toFixed(2)}
+                                Nëntotali: €${escapeHtml(subtotal.toFixed(2))}
                             </span>
                         </div>
                     </div>
 
                     <div class="d-flex align-items-center justify-content-between justify-content-sm-end gap-3">
                         <div class="d-inline-flex align-items-center rounded-pill p-1" style="background-color: var(--pink-soft); border: 1px solid #f0dce2;">
-                            <button type="button" class="btn btn-sm rounded-circle fw-bold d-flex align-items-center justify-content-center"
-                                style="width: 30px; height: 30px; background: #fff; color: var(--text-main); border: none;"
-                                onclick="changeQuantity(${productId}, ${quantity - 1})">−</button>
-                            <span class="px-3 fw-bold" style="color: var(--text-main); font-size: 0.95rem;">${quantity}</span>
-                            <button type="button" class="btn btn-sm rounded-circle fw-bold d-flex align-items-center justify-content-center"
-                                style="width: 30px; height: 30px; background: #fff; color: var(--text-main); border: none;"
-                                onclick="changeQuantity(${productId}, ${quantity + 1}, ${stock})">+</button>
+                            <button type="button" class="btn btn-sm rounded-circle fw-bold d-flex align-items-center justify-content-center btn-qty-minus"
+                                data-product-id="${safeProductId}" data-new-qty="${quantity - 1}"
+                                style="width: 30px; height: 30px; background: #fff; color: var(--text-main); border: none;">−</button>
+                            <span class="px-3 fw-bold" style="color: var(--text-main); font-size: 0.95rem;">${escapeHtml(quantity)}</span>
+                            <button type="button" class="btn btn-sm rounded-circle fw-bold d-flex align-items-center justify-content-center btn-qty-plus"
+                                data-product-id="${safeProductId}" data-new-qty="${quantity + 1}" data-stock="${escapeHtml(stock)}"
+                                style="width: 30px; height: 30px; background: #fff; color: var(--text-main); border: none;">+</button>
                         </div>
 
-                        <button type="button" class="btn btn-sm rounded-pill px-3 py-2 fw-semibold"
-                            style="background-color: #fde8ed; color: var(--pink-dark); border: 1px solid #f7cdd8;"
-                            onclick="removeProduct(${productId})">
+                        <button type="button" class="btn btn-sm rounded-pill px-3 py-2 fw-semibold btn-remove-item"
+                            data-product-id="${safeProductId}"
+                            style="background-color: #fde8ed; color: var(--pink-dark); border: 1px solid #f7cdd8;">
                             <i class="bi bi-trash3 me-1"></i> Hiq
                         </button>
                     </div>
@@ -121,11 +137,37 @@ async function displayCart() {
             `;
         }).join("");
 
+        container.querySelectorAll(".btn-qty-minus").forEach(btn => {
+            btn.addEventListener("click", () => {
+                changeQuantity(Number(btn.dataset.productId), Number(btn.dataset.newQty));
+            });
+        });
+
+        container.querySelectorAll(".btn-qty-plus").forEach(btn => {
+            btn.addEventListener("click", () => {
+                changeQuantity(
+                    Number(btn.dataset.productId),
+                    Number(btn.dataset.newQty),
+                    Number(btn.dataset.stock)
+                );
+            });
+        });
+
+        container.querySelectorAll(".btn-remove-item").forEach(btn => {
+            btn.addEventListener("click", () => {
+                removeProduct(Number(btn.dataset.productId));
+            });
+        });
+
         if (totalElement) totalElement.textContent = total.toFixed(2) + " €";
         if (subtotalElement) subtotalElement.textContent = "€" + total.toFixed(2);
 
     } catch (error) {
-        container.innerHTML = `<p class="text-danger">Nuk mund të ngarkohet shporta.</p>`;
+        container.textContent = "";
+        const errMsg = document.createElement("p");
+        errMsg.className = "text-danger";
+        errMsg.textContent = "Nuk mund të ngarkohet shporta.";
+        container.appendChild(errMsg);
         console.error(error);
     }
 }

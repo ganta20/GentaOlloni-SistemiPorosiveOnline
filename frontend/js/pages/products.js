@@ -10,6 +10,15 @@ const PRODUCT_IMAGES = {
     6: "assets/Set Filxhanesh.png"
 };
 
+function escapeHtml(value) {
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
 function isTextileProduct(product) {
     const text = `${product.name || ""} ${product.category || ""} ${product.category_name || ""}`.toLowerCase();
     return (
@@ -126,17 +135,21 @@ function renderProducts(products) {
         container.innerHTML = `
             <div class="col-12 text-center py-5">
                 <p class="text-muted mb-2">Nuk ka ende produkte në këtë kategori.</p>
-                <button type="button" class="btn btn-sm text-white px-3 py-2" style="background-color: var(--pink-dark);" onclick="resetCategoryFilter()">
+                <button type="button" class="btn btn-sm text-white px-3 py-2" style="background-color: var(--pink-dark);" id="reset-category-btn">
                     Shfaq të gjitha produktet
                 </button>
             </div>
         `;
+        document.getElementById("reset-category-btn")?.addEventListener("click", resetCategoryFilter);
         return;
     }
 
     container.innerHTML = products.map((product, index) => {
         const pricing = getDiscountInfo(product);
-        const image = getProductImage(product);
+        const safeImage = escapeHtml(getProductImage(product));
+        const safeName = escapeHtml(product.name);
+        const safeDescription = escapeHtml(product.description || "Produkt cilësor nga koleksioni i ri porosi.");
+        const safeId = escapeHtml(product.id);
 
         const badgeText = pricing.hasDiscount
             ? `-${pricing.discountPercent}% OFERTË`
@@ -150,37 +163,37 @@ function renderProducts(products) {
 
         const priceHtml = pricing.hasDiscount
             ? `<div>
-                   <small class="text-muted text-decoration-line-through d-block" style="font-size: 0.8rem; line-height: 1;">€${pricing.originalPrice}</small>
-                   <span class="fw-extrabold fs-5" style="color: #d96b8a;">€${pricing.finalPrice}</span>
+                   <small class="text-muted text-decoration-line-through d-block" style="font-size: 0.8rem; line-height: 1;">€${escapeHtml(pricing.originalPrice)}</small>
+                   <span class="fw-extrabold fs-5" style="color: #d96b8a;">€${escapeHtml(pricing.finalPrice)}</span>
                </div>`
-            : `<span class="fw-extrabold fs-5" style="color: var(--text-main);">€${pricing.finalPrice}</span>`;
+            : `<span class="fw-extrabold fs-5" style="color: var(--text-main);">€${escapeHtml(pricing.finalPrice)}</span>`;
 
         return `
             <div class="col-12 col-sm-6 col-md-4 col-lg-3">
                 <div class="card h-100 position-relative p-2">
                     <span class="badge rounded-pill position-absolute top-0 start-0 m-3 px-3 py-1" style="${badgeStyle} font-size: 0.7rem; letter-spacing: 0.05em; z-index: 2;">
-                        ${badgeText}
+                        ${escapeHtml(badgeText)}
                     </span>
 
-                    <button type="button" class="btn btn-sm position-absolute top-0 end-0 m-2 border-0 bg-transparent fs-5" style="color: var(--pink-dark); z-index: 2;" onclick="this.classList.toggle('text-danger')">
+                    <button type="button" class="btn btn-sm position-absolute top-0 end-0 m-2 border-0 bg-transparent fs-5 btn-favorite-toggle" style="color: var(--pink-dark); z-index: 2;">
                         <i class="bi bi-heart"></i>
                     </button>
 
                     <div style="height: 210px; overflow: hidden; border-radius: 16px; background: var(--pink-soft);">
-                        <img src="${image}" alt="${product.name}" class="w-100 h-100" style="object-fit: cover;">
+                        <img src="${safeImage}" alt="${safeName}" class="w-100 h-100" style="object-fit: cover;">
                     </div>
 
                     <div class="card-body d-flex flex-column justify-content-between pt-3 px-2 pb-2">
                         <div>
-                            <h5 class="card-title fw-bold mb-1" style="font-size: 1rem;">${product.name}</h5>
+                            <h5 class="card-title fw-bold mb-1" style="font-size: 1rem;">${safeName}</h5>
                             <p class="card-text text-muted small mb-2" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
-                                ${product.description || "Produkt cilësor nga koleksioni i ri porosi."}
+                                ${safeDescription}
                             </p>
                         </div>
 
                         <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top" style="border-color: #f3eaec !important;">
                             ${priceHtml}
-                            <button type="button" class="btn btn-sm text-white px-3 py-2" onclick='handleAddToCart(${JSON.stringify(product).replace(/'/g, "&#39;")})'>
+                            <button type="button" class="btn btn-sm text-white px-3 py-2 btn-add-to-cart" data-product-id="${safeId}">
                                 <i class="bi bi-bag-plus me-1"></i> Shto
                             </button>
                         </div>
@@ -189,6 +202,22 @@ function renderProducts(products) {
             </div>
         `;
     }).join("");
+
+    container.querySelectorAll(".btn-add-to-cart").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const productId = Number(btn.dataset.productId);
+            const product = allProducts.find(p => Number(p.id) === productId);
+            if (product) {
+                handleAddToCart(product);
+            }
+        });
+    });
+
+    container.querySelectorAll(".btn-favorite-toggle").forEach(btn => {
+        btn.addEventListener("click", () => {
+            btn.classList.toggle("text-danger");
+        });
+    });
 }
 
 function resetCategoryFilter() {
