@@ -91,6 +91,10 @@
                             <p>Po ngarkohen porositë e tua...</p>
                         </div>
                     </div>
+                    <section class="mt-4" id="favorites-section">
+                        <h3 class="h5 mb-3">Produktet e preferuara</h3>
+                        <div id="favorites-container" class="row g-3"></div>
+                    </section>
                 </section>
 
                 <!-- TË DHËNAT E KLIENTIT -->
@@ -152,6 +156,14 @@
                         <div class="col-md-3">
                             <label for="admin-product-stock" class="form-label small fw-bold mb-1">Stoku</label>
                             <input type="number" id="admin-product-stock" class="form-control" placeholder="0" min="0" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="admin-product-discount" class="form-label small fw-bold mb-1">Zbritja (%)</label>
+                            <input type="number" id="admin-product-discount" class="form-control" min="0" max="100" step="0.01" value="0">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="admin-product-image" class="form-label small fw-bold mb-1">Rruga ose URL e fotos</label>
+                            <input type="text" id="admin-product-image" class="form-control" placeholder="assets/foto-produktit.jpg">
                         </div>
                         <div class="col-12">
                             <label for="admin-product-description" class="form-label small fw-bold mb-1">Përshkrimi</label>

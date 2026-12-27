@@ -11,7 +11,7 @@ function detectApiUrl() {
     return `${origin}/backend/api`;
 }
 
-const API_URL = detectApiUrl();
+const API_URL = window.API_BASE_URL || detectApiUrl();
 let csrfToken = null;
 
 function showY2kToast(message, type = "pink") {
@@ -101,6 +101,10 @@ async function apiRequest(endpoint, options = {}) {
             headers
         });
 
+        const contentType = response.headers.get("content-type") || "";
+        if (!contentType.includes("application/json")) {
+            throw new Error(`API-ja ktheu përgjigje jo-JSON (HTTP ${response.status}) nga ${API_URL}. Ky host mund të mos ekzekutojë backend-in PHP.`);
+        }
         const result = await response.json();
 
         if (!response.ok) {

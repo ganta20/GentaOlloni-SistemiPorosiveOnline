@@ -26,6 +26,28 @@ document.addEventListener("DOMContentLoaded", async () => {
         return;
     }
 
+    const addressSelect = document.getElementById("saved-address");
+    let savedAddresses = [];
+    try {
+        const addressResult = await apiRequest("addresses");
+        savedAddresses = addressResult.data || [];
+        addressSelect.innerHTML += savedAddresses.map(address => `<option value="${escapeHtml(address.id)}">${escapeHtml(address.street)}, ${escapeHtml(address.city)} (${escapeHtml(address.postal_code)})</option>`).join("");
+        if (savedAddresses.length) addressSelect.value = String(savedAddresses[0].id);
+    } catch (error) { console.warn("Adresat e ruajtura nuk u ngarkuan", error); }
+    const addressFields = ["city", "postal_code", "street", "phone"].map(id => document.getElementById(id));
+    const updateAddressFields = () => {
+        const address = savedAddresses.find(item => String(item.id) === addressSelect.value);
+        addressFields.forEach(field => { field.closest(".col-12, .col-md-6").classList.toggle("d-none", !!address); field.required = !address; });
+        if (address) {
+            document.getElementById("city").value = address.city;
+            document.getElementById("postal_code").value = address.postal_code;
+            document.getElementById("street").value = address.street;
+            document.getElementById("phone").value = address.phone;
+        }
+    };
+    addressSelect.addEventListener("change", updateAddressFields);
+    updateAddressFields();
+
     // Shfaq / fsheh fushat e kartelës sipas metodës së zgjedhur
     paymentRadios.forEach(radio => {
         radio.addEventListener("change", () => {
@@ -48,6 +70,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (!cartItems.length) {
         itemsList.innerHTML = `<p class="text-muted small">Shporta është bosh.</p>`;
+        if (submitBtn) submitBtn.disabled = true;
+        checkoutForm?.querySelectorAll("input, select, button").forEach(control => { if (control.id !== "place-order-btn") control.disabled = true; });
+        return;
     } else {
         itemsList.innerHTML = cartItems.map(item => {
             const safeName = escapeHtml(item.name || "Produkt");
@@ -99,7 +124,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
         }
 
-        const street = postalCode ? `${streetRaw}, ${postalCode}` : streetRaw;
+        const addressId = addressSelect.value;
 
         if (submitBtn) {
             submitBtn.disabled = true;
@@ -110,9 +135,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             await apiRequest("orders", {
                 method: "POST",
                 body: JSON.stringify({
-                    street: street,
-                    city: city,
-                    phone: phone,
+                    ...(addressId ? { address_id: Number(addressId) } : { street: streetRaw, city, postal_code: postalCode, phone }),
                     payment_method: selectedPayment
                 })
             });

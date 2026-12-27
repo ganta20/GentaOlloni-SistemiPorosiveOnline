@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../helpers/auth.php';
+require_once __DIR__ . '/../helpers/pricing.php';
 
 function handle_cart($method)
 {
@@ -32,7 +33,7 @@ function handle_cart($method)
 function cart_list($user)
 {
     $stmt = getPDO()->prepare(
-        'SELECT ci.product_id, p.name, p.price, p.stock, ci.quantity, c.name AS category
+        'SELECT ci.product_id, p.name, p.price, p.discount_percent, p.image_url, p.stock, ci.quantity, c.name AS category
          FROM cart_items ci
          JOIN products p ON p.id = ci.product_id
          LEFT JOIN categories c ON c.id = p.category_id
@@ -42,21 +43,7 @@ function cart_list($user)
     $stmt->execute([$user['id']]);
     $items = $stmt->fetchAll();
 
-    foreach ($items as &$item) {
-        $text = mb_strtolower(($item['name'] ?? '') . ' ' . ($item['category'] ?? ''));
-        if (
-            strpos($text, 'tekstil') !== false ||
-            strpos($text, 'veshj') !== false ||
-            strpos($text, 'bluz') !== false ||
-            strpos($text, 'xhaket') !== false ||
-            strpos($text, 'maic') !== false ||
-            strpos($text, 'setr') !== false
-        ) {
-            $item['price'] = round((float) $item['price'] * 0.85, 2);
-        }
-    }
-
-    json_success($items);
+    json_success(array_map('apply_product_discount', $items));
 }
 
 function cart_add($user)

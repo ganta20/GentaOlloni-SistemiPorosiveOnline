@@ -94,6 +94,9 @@ Emri i databazës është `porosi_online` dhe përmban 8 tabela me lidhje `Forei
 | `POST` | `/auth/logout` | Dalja nga sesioni |
 | `GET` | `/auth/me` | Të dhënat e përdoruesit të kyçur |
 | `GET` | `/products` | Lista e produkteve |
+| `GET` | `/categories` | Kategoritë e produkteve |
+| `GET, POST, DELETE` | `/favorites` | Produktet e preferuara të klientit |
+| `GET` | `/addresses` | Adresat e ruajtura të klientit |
 | `GET` | `/products/{id}` | Detajet e një produkti |
 | `POST, PATCH, DELETE` | `/products` | Menaxhimi i produkteve (Admin) |
 | `GET, POST, PUT, DELETE` | `/cart` | Menaxhimi i shportës së blerjeve |
@@ -109,6 +112,12 @@ Emri i databazës është `porosi_online` dhe përmban 8 tabela me lidhje `Forei
 4. Kopjo `backend/config/db.example.php` në `backend/config/db.php` (ose kontrollo kredencialet lokale të databazës).
 5. Hape aplikacionin në shfletues:  
    `http://localhost/GentaOlloni-SistemiPorosiveOnline/frontend/index.html`
+
+### Publikimi në InfinityFree dhe kontrolli i produkteve
+
+Frontend-i thërret PHP API-në në të njëjtin host te `backend/api`. Ngarko `frontend/` dhe `backend/` bashkë në hosting-un që ekzekuton PHP, importo `backend/database.sql` për databazë të re ose ekzekuto një herë `docs/migrations/2026-12-pikat-6-15.sql` për databazë ekzistuese. Vendos kredencialet reale të MySQL në `backend/.env` në hosting; mos e ngarko `.env` në GitHub.
+
+Vercel po e shërben faqen statike, por rruga `https://gentaolloni-sistemiporosiveonline-f.vercel.app/backend/api/products` kthen `404 NOT_FOUND`. Prandaj ky URL nuk mund të lexojë produktet nga PHP/MySQL. Për publikimin aktual, vendosi frontend-in dhe backend-in PHP në të njëjtin host InfinityFree, pastaj hape `frontend/index.html` nga ai domain. Vendosja e frontend-it në Vercel kërkon backend PHP më vete dhe konfigurim të posaçëm për sesionet/cookies ndërmjet domain-eve.
 
 ## 7. Dokumentimi
 

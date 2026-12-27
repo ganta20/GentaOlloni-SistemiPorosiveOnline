@@ -1,14 +1,6 @@
 let allProducts = [];
-let activeCategory = "";
-
-const PRODUCT_IMAGES = {
-    1: "assets/kufje me tel.png",
-    2: "assets/Powerbank.png",
-    3: "assets/Bluze.png",
-    4: "assets/Xhakete dimri.png",
-    5: "assets/Llambe tavoline.png",
-    6: "assets/Set Filxhanesh.png"
-};
+let activeCategoryId = "";
+let favoriteIds = new Set();
 
 function escapeHtml(value) {
     return String(value ?? "")
@@ -19,34 +11,15 @@ function escapeHtml(value) {
         .replace(/'/g, "&#39;");
 }
 
-function isTextileProduct(product) {
-    const text = `${product.name || ""} ${product.category || ""} ${product.category_name || ""}`.toLowerCase();
-    return (
-        text.includes("tekstil") ||
-        text.includes("veshj") ||
-        text.includes("bluz") ||
-        text.includes("xhaket") ||
-        text.includes("maic") ||
-        text.includes("setr")
-    );
-}
-
 function getDiscountInfo(product) {
-    const originalPrice = Number(product.price || 0);
-    if (isTextileProduct(product)) {
-        const discountedPrice = Number((originalPrice * 0.85).toFixed(2));
-        return {
-            hasDiscount: true,
-            discountPercent: 15,
-            originalPrice: originalPrice.toFixed(2),
-            finalPrice: discountedPrice.toFixed(2)
-        };
-    }
+    const originalPrice = Number(product.original_price ?? product.price ?? 0);
+    const finalPrice = Number(product.price || 0);
+    const discountPercent = Number(product.discount_percent || 0);
     return {
-        hasDiscount: false,
-        discountPercent: 0,
+        hasDiscount: discountPercent > 0,
+        discountPercent,
         originalPrice: originalPrice.toFixed(2),
-        finalPrice: originalPrice.toFixed(2)
+        finalPrice: finalPrice.toFixed(2)
     };
 }
 
@@ -54,53 +27,7 @@ function getProductImage(product) {
     if (product.image || product.image_url) {
         return product.image || product.image_url;
     }
-    if (PRODUCT_IMAGES[product.id]) {
-        return PRODUCT_IMAGES[product.id];
-    }
-    const name = (product.name || "").toLowerCase();
-    if (name.includes("kufje")) return "assets/kufje me tel.png";
-    if (name.includes("powerbank")) return "assets/Powerbank.png";
-    if (name.includes("bluz")) return "assets/Bluze.png";
-    if (name.includes("xhaket")) return "assets/Xhakete dimri.png";
-    if (name.includes("llamb")) return "assets/Llambe tavoline.png";
-    if (name.includes("filxhan")) return "assets/Set Filxhanesh.png";
-
-    return "https://via.placeholder.com/300x260/fdf2f5/d96b8a?text=porosi.";
-}
-
-function matchesCategory(product, catKey) {
-    const text = `${product.name || ""} ${product.description || ""} ${product.category || ""} ${product.category_name || ""}`.toLowerCase();
-
-    if (catKey.includes("ofertat")) {
-        return isTextileProduct(product);
-    }
-    if (catKey.includes("kufje")) {
-        return text.includes("kufje") || text.includes("dëgjuese") || text.includes("degjuese") || text.includes("audio");
-    }
-    if (catKey.includes("çant") || catKey.includes("cant")) {
-        return text.includes("çant") || text.includes("cant") || text.includes("çante") || text.includes("cante");
-    }
-    if (catKey.includes("shtëpi") || catKey.includes("shtepi")) {
-        return (
-            text.includes("shtëpi") ||
-            text.includes("shtepi") ||
-            text.includes("filxhan") ||
-            text.includes("llamb") ||
-            text.includes("tavolin") ||
-            text.includes("dekor")
-        );
-    }
-    if (catKey.includes("telefon")) {
-        return text.includes("telefon") || text.includes("iphone") || text.includes("samsung") || text.includes("powerbank");
-    }
-    if (catKey.includes("orë") || catKey.includes("ore")) {
-        return text.includes("orë") || text.includes("ore") || text.includes("smartwatch");
-    }
-    if (catKey.includes("laptop")) {
-        return text.includes("laptop") || text.includes("kompjuter") || text.includes("macbook");
-    }
-
-    return text.includes(catKey);
+    return "assets/product-placeholder.svg";
 }
 
 async function loadProducts() {
@@ -120,7 +47,7 @@ async function loadProducts() {
     } catch (error) {
         container.innerHTML = `
             <div class="col-12 text-center py-4">
-                <p class="text-danger">Nuk u arrit të ngarkohen produktet.</p>
+                <p class="text-danger">Nuk u arrit të ngarkohen produktet: ${escapeHtml(error.message || "Gabim i API-së")}</p>
             </div>
         `;
         console.error(error);
@@ -151,16 +78,6 @@ function renderProducts(products) {
         const safeDescription = escapeHtml(product.description || "Produkt cilësor nga koleksioni i ri porosi.");
         const safeId = escapeHtml(product.id);
 
-        const badgeText = pricing.hasDiscount
-            ? `-${pricing.discountPercent}% OFERTË`
-            : (index % 2 === 0 ? "NEW" : "FAVORITE");
-
-        const badgeStyle = pricing.hasDiscount
-            ? "background-color: #d96b8a; color: #fff;"
-            : (index % 2 === 0
-                ? "background-color: var(--sage-green); color: #fff;"
-                : "background-color: var(--pink-primary); color: #fff;");
-
         const priceHtml = pricing.hasDiscount
             ? `<div>
                    <small class="text-muted text-decoration-line-through d-block" style="font-size: 0.8rem; line-height: 1;">€${escapeHtml(pricing.originalPrice)}</small>
@@ -171,12 +88,8 @@ function renderProducts(products) {
         return `
             <div class="col-12 col-sm-6 col-md-4 col-lg-3">
                 <div class="card h-100 position-relative p-2">
-                    <span class="badge rounded-pill position-absolute top-0 start-0 m-3 px-3 py-1" style="${badgeStyle} font-size: 0.7rem; letter-spacing: 0.05em; z-index: 2;">
-                        ${escapeHtml(badgeText)}
-                    </span>
-
-                    <button type="button" class="btn btn-sm position-absolute top-0 end-0 m-2 border-0 bg-transparent fs-5 btn-favorite-toggle" style="color: var(--pink-dark); z-index: 2;">
-                        <i class="bi bi-heart"></i>
+                    <button type="button" class="btn btn-sm position-absolute top-0 end-0 m-2 border-0 bg-transparent fs-5 btn-favorite-toggle" data-product-id="${safeId}" aria-label="Shto te të preferuarat" style="color: var(--pink-dark); z-index: 2;">
+                        <i class="bi ${favoriteIds.has(Number(product.id)) ? "bi-heart-fill" : "bi-heart"}"></i>
                     </button>
 
                     <div style="height: 210px; overflow: hidden; border-radius: 16px; background: var(--pink-soft);">
@@ -189,11 +102,12 @@ function renderProducts(products) {
                             <p class="card-text text-muted small mb-2" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
                                 ${safeDescription}
                             </p>
+                            <p class="small mb-1 ${Number(product.stock) > 0 ? "text-muted" : "text-danger"}">Në stok: ${escapeHtml(product.stock)}</p>
                         </div>
 
                         <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top" style="border-color: #f3eaec !important;">
                             ${priceHtml}
-                            <button type="button" class="btn btn-sm text-white px-3 py-2 btn-add-to-cart" data-product-id="${safeId}">
+                            <button type="button" class="btn btn-sm text-white px-3 py-2 btn-add-to-cart" data-product-id="${safeId}" ${Number(product.stock) <= 0 ? "disabled" : ""}>
                                 <i class="bi bi-bag-plus me-1"></i> Shto
                             </button>
                         </div>
@@ -215,15 +129,47 @@ function renderProducts(products) {
 
     container.querySelectorAll(".btn-favorite-toggle").forEach(btn => {
         btn.addEventListener("click", () => {
-            btn.classList.toggle("text-danger");
+            const id = Number(btn.dataset.productId);
+            toggleFavorite(id, btn);
         });
     });
 }
 
 function resetCategoryFilter() {
-    activeCategory = "";
+    activeCategoryId = "";
     document.querySelectorAll(".cat-card").forEach(c => c.classList.remove("active"));
-    renderProducts(allProducts);
+    applyFilters();
+}
+
+async function toggleFavorite(productId, button) {
+    try {
+        await getCurrentUser();
+        const isFavorite = favoriteIds.has(productId);
+        await apiRequest("favorites", { method: isFavorite ? "DELETE" : "POST", body: JSON.stringify({ product_id: productId }) });
+        if (isFavorite) favoriteIds.delete(productId); else favoriteIds.add(productId);
+        button.querySelector("i").className = `bi ${isFavorite ? "bi-heart" : "bi-heart-fill"}`;
+    } catch (error) { alert(error.message || "Ky produkt nuk u ruajt te të preferuarat."); }
+}
+
+function applyFilters() {
+    const term = (document.getElementById("search-input")?.value || "").toLowerCase().trim();
+    const filtered = allProducts.filter(p => (!activeCategoryId || Number(p.category_id) === Number(activeCategoryId)) &&
+        (!term || `${p.name || ""} ${p.description || ""} ${p.category || ""}`.toLowerCase().includes(term)));
+    renderProducts(filtered);
+}
+
+async function loadCategories() {
+    const container = document.getElementById("categories-container");
+    if (!container) return;
+    try {
+        const res = await apiRequest("categories");
+        container.innerHTML = (res.data || []).map(category => `<button type="button" class="cat-card" data-category-id="${escapeHtml(category.id)}"><i class="bi bi-grid"></i><span>${escapeHtml(category.name)}</span></button>`).join("");
+        container.querySelectorAll(".cat-card").forEach(button => button.addEventListener("click", () => {
+            activeCategoryId = activeCategoryId === button.dataset.categoryId ? "" : button.dataset.categoryId;
+            container.querySelectorAll(".cat-card").forEach(item => item.classList.toggle("active", item === button && !!activeCategoryId));
+            applyFilters();
+        }));
+    } catch (error) { container.textContent = "Kategoritë nuk u arritën të ngarkohen."; console.error(error); }
 }
 
 async function handleAddToCart(product) {
@@ -259,19 +205,14 @@ async function updateCartBadge() {
 
 document.addEventListener("DOMContentLoaded", () => {
     loadProducts();
+    loadCategories();
+    getCurrentUser().then(() => apiRequest("favorites")).then(res => { favoriteIds = new Set((res.data || []).map(item => Number(item.id))); }).catch(() => {}).finally(applyFilters);
     updateCartBadge();
 
     const searchForm = document.getElementById("search-form");
     const searchInput = document.getElementById("search-input");
 
-    const filterBySearch = () => {
-        const term = (searchInput?.value || "").toLowerCase().trim();
-        const filtered = allProducts.filter(p =>
-            (p.name || "").toLowerCase().includes(term) ||
-            (p.description || "").toLowerCase().includes(term)
-        );
-        renderProducts(filtered);
-    };
+    const filterBySearch = applyFilters;
 
     searchForm?.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -279,21 +220,4 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     searchInput?.addEventListener("input", filterBySearch);
 
-    document.querySelectorAll(".cat-card").forEach(btn => {
-        btn.addEventListener("click", () => {
-            const cat = (btn.dataset.category || btn.textContent || "").trim().toLowerCase();
-
-            if (activeCategory === cat) {
-                resetCategoryFilter();
-                return;
-            }
-
-            activeCategory = cat;
-            document.querySelectorAll(".cat-card").forEach(c => c.classList.remove("active"));
-            btn.classList.add("active");
-
-            const filtered = allProducts.filter(p => matchesCategory(p, cat));
-            renderProducts(filtered);
-        });
-    });
 });

@@ -25,6 +25,7 @@ CREATE TABLE addresses (
   user_id  INT UNSIGNED NOT NULL,
   street   VARCHAR(150) NOT NULL,
   city     VARCHAR(80)  NOT NULL,
+  postal_code VARCHAR(20) NOT NULL,
   phone    VARCHAR(30)  NOT NULL,
   PRIMARY KEY (id),
   KEY idx_addresses_user (user_id),
@@ -51,7 +52,9 @@ CREATE TABLE products (
   category_id  INT UNSIGNED NOT NULL,
   name         VARCHAR(150) NOT NULL,
   description  TEXT NULL,
+  image_url    VARCHAR(500) NULL,
   price        DECIMAL(10,2) NOT NULL,
+  discount_percent DECIMAL(5,2) NOT NULL DEFAULT 0,
   stock        INT UNSIGNED NOT NULL DEFAULT 0,
   created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -150,6 +153,15 @@ CREATE TABLE login_attempts (
   KEY idx_login_attempts_key_time (attempt_key, attempted_at)
 ) ENGINE=InnoDB;
 
+CREATE TABLE favorites (
+  user_id    INT UNSIGNED NOT NULL,
+  product_id INT UNSIGNED NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, product_id),
+  CONSTRAINT fk_favorites_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_favorites_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- Llogaritë dhe porositë testuese nuk vendosen në databazën e projektit.
 
 INSERT INTO categories (name) VALUES
@@ -162,3 +174,10 @@ INSERT INTO products (category_id, name, description, price, stock) VALUES
 (2, 'Xhaketë dimri',       'Xhaketë e ngrohtë me kapuç.',     59.00, 15),
 (3, 'Llambë tavoline',     'Llambë LED me ndriçim të rregullueshëm.', 18.75, 30),
 (3, 'Set filxhanësh',      'Set me 6 filxhanë qeramike.',     21.00, 20);
+
+UPDATE products SET image_url = 'assets/kufje me tel.png' WHERE name = 'Kufje me tel';
+UPDATE products SET image_url = 'assets/Powerbank.png' WHERE name = 'Powerbank 10000 mAh';
+UPDATE products SET image_url = 'assets/Bluze.png', discount_percent = 15 WHERE name = 'Bluzë pambuku';
+UPDATE products SET image_url = 'assets/Xhakete dimri.png', discount_percent = 15 WHERE name = 'Xhaketë dimri';
+UPDATE products SET image_url = 'assets/Llambe tavoline.png' WHERE name = 'Llambë tavoline';
+UPDATE products SET image_url = 'assets/Set Filxhanesh.png' WHERE name = 'Set filxhanësh';

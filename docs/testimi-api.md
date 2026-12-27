@@ -6,6 +6,8 @@ Testet janë realizuar me Postman në adresën:
 
 http://localhost/porosi/backend/api
 
+Skenarët shtesë për pikat 6–15 dhe hapat për verifikimin gjenden te [testimi-api-shtese.md](testimi-api-shtese.md). Shënoji rezultatet reale pasi t’i ekzekutosh.
+
 
 
 \## Testet e autentikimit dhe autorizimit

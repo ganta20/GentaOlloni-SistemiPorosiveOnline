@@ -5,6 +5,14 @@
 
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../helpers/auth.php';
+require_once __DIR__ . '/../helpers/pricing.php';
+
+function handle_categories($method)
+{
+    if ($method !== 'GET') json_error(405, 'METHOD_NOT_ALLOWED', 'Metoda nuk lejohet.');
+    $rows = getPDO()->query('SELECT id, name FROM categories ORDER BY name')->fetchAll();
+    json_success($rows);
+}
 
 function handle_products($method, $id)
 {
@@ -52,30 +60,39 @@ function handle_products($method, $id)
 function products_list()
 {
     $sql = 'SELECT p.id, p.category_id, c.name AS category,
-                   p.name, p.description, p.price, p.stock
+                   p.name, p.description, p.image_url, p.price, p.discount_percent, p.stock
             FROM products p
             JOIN categories c ON c.id = p.category_id';
 
     $params = [];
+    $conditions = [];
 
     if (isset($_GET['category_id']) && ctype_digit($_GET['category_id'])) {
-        $sql .= ' WHERE p.category_id = ?';
+        $conditions[] = 'p.category_id = ?';
         $params[] = (int) $_GET['category_id'];
     }
+
+    if (isset($_GET['q']) && trim($_GET['q']) !== '') {
+        $conditions[] = '(p.name LIKE ? OR p.description LIKE ? OR c.name LIKE ?)';
+        $term = '%' . trim($_GET['q']) . '%';
+        array_push($params, $term, $term, $term);
+    }
+    if ($conditions) $sql .= ' WHERE ' . implode(' AND ', $conditions);
 
     $sql .= ' ORDER BY p.id';
 
     $stmt = getPDO()->prepare($sql);
     $stmt->execute($params);
 
-    json_success($stmt->fetchAll());
+    $products = array_map('apply_product_discount', $stmt->fetchAll());
+    json_success($products);
 }
 
 function find_product($id)
 {
     $stmt = getPDO()->prepare(
         'SELECT p.id, p.category_id, c.name AS category,
-                p.name, p.description, p.price, p.stock
+                p.name, p.description, p.image_url, p.price, p.discount_percent, p.stock
          FROM products p
          JOIN categories c ON c.id = p.category_id
          WHERE p.id = ?'
@@ -83,7 +100,8 @@ function find_product($id)
 
     $stmt->execute([$id]);
 
-    return $stmt->fetch();
+    $product = $stmt->fetch();
+    return $product ? apply_product_discount($product) : null;
 }
 
 function products_get($id)
@@ -157,6 +175,19 @@ function validate_product($input, $partial = false)
             : trim((string) $input['description']);
     }
 
+    foreach (['image_url', 'discount_percent'] as $field) {
+        if (!$partial || array_key_exists($field, $input)) {
+            $value = $input[$field] ?? ($field === 'discount_percent' ? 0 : null);
+            if ($field === 'discount_percent' && (!is_numeric($value) || $value < 0 || $value > 100)) {
+                $errors[$field] = 'Zbritja duhet të jetë prej 0 deri 100 për qind.';
+            }
+            if ($field === 'image_url' && $value !== null && filter_var($value, FILTER_VALIDATE_URL) === false && !preg_match('#^assets/[a-zA-Z0-9._/-]+$#', $value)) {
+                $errors[$field] = 'Adresa e fotos nuk është e vlefshme.';
+            }
+            $clean[$field] = $value;
+        }
+    }
+
     if ($errors) {
         json_error(
             422,
@@ -176,15 +207,17 @@ function products_create()
 
     $stmt = $pdo->prepare(
         'INSERT INTO products
-         (category_id, name, description, price, stock)
-         VALUES (?, ?, ?, ?, ?)'
+         (category_id, name, description, image_url, price, discount_percent, stock)
+         VALUES (?, ?, ?, ?, ?, ?, ?)'
     );
 
     $stmt->execute([
         (int) $data['category_id'],
         $data['name'],
         $data['description'] ?? null,
+        $data['image_url'] ?? null,
         $data['price'],
+        $data['discount_percent'] ?? 0,
         (int) $data['stock']
     ]);
 
@@ -212,6 +245,7 @@ function products_update($id)
         'stock',
         'category_id',
         'description'
+        , 'image_url', 'discount_percent'
     ];
 
     $sets = [];

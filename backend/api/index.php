@@ -43,6 +43,21 @@ case 'cart':
         handle_products($method, $second);
         break;
 
+    case 'categories':
+        require_once __DIR__ . '/products.php';
+        handle_categories($method);
+        break;
+
+    case 'favorites':
+        require_once __DIR__ . '/favorites.php';
+        handle_favorites($method);
+        break;
+
+    case 'addresses':
+        require_once __DIR__ . '/addresses.php';
+        handle_addresses($method);
+        break;
+
     case 'orders':
         require_once __DIR__ . '/orders.php';
         handle_orders($method, $second);

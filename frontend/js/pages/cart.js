@@ -1,12 +1,3 @@
-const CART_PRODUCT_IMAGES = {
-    1: "assets/kufje me tel.png",
-    2: "assets/Powerbank.png",
-    3: "assets/Bluze.png",
-    4: "assets/Xhakete dimri.png",
-    5: "assets/Llambe tavoline.png",
-    6: "assets/Set Filxhanesh.png"
-};
-
 function escapeHtml(value) {
     return String(value ?? "")
         .replace(/&/g, "&amp;")
@@ -20,19 +11,7 @@ function getCartProductImage(product) {
     if (product.image || product.image_url) {
         return product.image || product.image_url;
     }
-    const id = Number(product.product_id || product.id);
-    if (CART_PRODUCT_IMAGES[id]) {
-        return CART_PRODUCT_IMAGES[id];
-    }
-    const name = (product.name || "").toLowerCase();
-    if (name.includes("kufje")) return "assets/kufje me tel.png";
-    if (name.includes("powerbank")) return "assets/Powerbank.png";
-    if (name.includes("bluz")) return "assets/Bluze.png";
-    if (name.includes("xhaket")) return "assets/Xhakete dimri.png";
-    if (name.includes("llamb")) return "assets/Llambe tavoline.png";
-    if (name.includes("filxhan")) return "assets/Set Filxhanesh.png";
-
-    return "https://via.placeholder.com/120x120/fdf2f5/d96b8a?text=porosi.";
+    return "assets/product-placeholder.svg";
 }
 
 async function getCart() {
@@ -74,6 +53,8 @@ async function displayCart() {
         const cart = await getCart();
 
         if (!cart.length) {
+            const checkoutButton = document.getElementById("checkout-button");
+            if (checkoutButton) checkoutButton.disabled = true;
             container.innerHTML = `
                 <div class="text-center py-4">
                     <p class="text-muted mb-3">Shporta juaj është bosh.</p>
@@ -86,13 +67,15 @@ async function displayCart() {
             if (subtotalElement) subtotalElement.textContent = "€0.00";
             return;
         }
+        const checkoutButton = document.getElementById("checkout-button");
+        if (checkoutButton) checkoutButton.disabled = false;
 
         let total = 0;
 
         container.innerHTML = cart.map(product => {
             const price = Number(product.price);
             const quantity = Number(product.quantity);
-            const stock = Number(product.stock || 99);
+            const stock = Number(product.stock ?? 0);
             const productId = Number(product.product_id);
             const subtotal = price * quantity;
             const safeImage = escapeHtml(getCartProductImage(product));
@@ -216,7 +199,7 @@ async function removeProduct(productId) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    displayCart();
+    getCurrentUser().catch(() => {}).finally(displayCart);
 
     const checkoutButton = document.getElementById("checkout-button");
     if (checkoutButton) {

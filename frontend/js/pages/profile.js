@@ -19,6 +19,24 @@ async function updateOrderStatus(orderId, newStatus) {
     }
 }
 
+async function showOrderDetails(orderId, container) {
+    try {
+        const response = await apiRequest(`orders/${orderId}`);
+        const order = response.data;
+        container.innerHTML = `<div class="border-top mt-3 pt-3"><strong>Artikujt</strong><ul class="mb-2">${(order.items || []).map(item => `<li>${escapeHtml(item.name)} — ${escapeHtml(item.quantity)} × €${escapeHtml(Number(item.unit_price).toFixed(2))}</li>`).join("")}</ul><div>Statusi i pagesës: <strong>${escapeHtml(order.payment_status || "pending")}</strong></div></div>`;
+    } catch (error) { container.textContent = error.message || "Detajet nuk u ngarkuan."; }
+}
+
+async function loadFavoriteProducts() {
+    const container = document.getElementById("favorites-container");
+    if (!container) return;
+    try {
+        const result = await apiRequest("favorites");
+        const products = result.data || [];
+        container.innerHTML = products.length ? products.map(product => `<div class="col-6 col-md-4 col-lg-3"><article class="card h-100 p-2"><img src="${escapeHtml(product.image_url || "assets/product-placeholder.svg")}" class="card-img-top rounded-3" alt="${escapeHtml(product.name)}" style="height:150px;object-fit:cover"><div class="card-body p-2"><strong>${escapeHtml(product.name)}</strong><div>€${escapeHtml(product.price)}</div></div></article></div>`).join("") : `<p class="text-muted small">Nuk keni produkte të preferuara.</p>`;
+    } catch (error) { container.textContent = "Kyçu për të parë produktet e preferuara."; }
+}
+
 let adminProductsCache = [];
 
 function resetAdminProductForm() {
@@ -27,6 +45,8 @@ function resetAdminProductForm() {
     const catEl = document.getElementById("admin-product-category");
     const priceEl = document.getElementById("admin-product-price");
     const stockEl = document.getElementById("admin-product-stock");
+    const discountEl = document.getElementById("admin-product-discount");
+    const imageEl = document.getElementById("admin-product-image");
     const descEl = document.getElementById("admin-product-description");
     const saveBtn = document.getElementById("admin-product-save-btn");
     const cancelBtn = document.getElementById("admin-product-cancel-btn");
@@ -37,6 +57,8 @@ function resetAdminProductForm() {
     if (catEl) catEl.value = "";
     if (priceEl) priceEl.value = "";
     if (stockEl) stockEl.value = "";
+    if (discountEl) discountEl.value = "0";
+    if (imageEl) imageEl.value = "";
     if (descEl) descEl.value = "";
     if (saveBtn) saveBtn.innerHTML = `<i class="bi bi-check2-circle me-1"></i> Ruaj produktin`;
     if (cancelBtn) cancelBtn.classList.add("d-none");
@@ -104,8 +126,10 @@ async function loadAdminProducts() {
                 document.getElementById("admin-product-id").value = product.id;
                 document.getElementById("admin-product-name").value = product.name || "";
                 document.getElementById("admin-product-category").value = product.category_id || "";
-                document.getElementById("admin-product-price").value = product.price ?? "";
+                document.getElementById("admin-product-price").value = product.original_price ?? product.price ?? "";
                 document.getElementById("admin-product-stock").value = product.stock ?? 0;
+                document.getElementById("admin-product-discount").value = product.discount_percent ?? 0;
+                document.getElementById("admin-product-image").value = product.image_url || "";
                 document.getElementById("admin-product-description").value = product.description || "";
                 document.getElementById("admin-product-save-btn").innerHTML = `<i class="bi bi-check2-circle me-1"></i> Përditëso produktin`;
                 document.getElementById("admin-product-cancel-btn").classList.remove("d-none");
@@ -157,6 +181,8 @@ function initAdminProductsPanel() {
             category_id: Number(document.getElementById("admin-product-category").value),
             price: Number(document.getElementById("admin-product-price").value),
             stock: Number(document.getElementById("admin-product-stock").value),
+            discount_percent: Number(document.getElementById("admin-product-discount").value),
+            image_url: document.getElementById("admin-product-image").value.trim() || null,
             description: document.getElementById("admin-product-description").value.trim() || null
         };
 
@@ -225,6 +251,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (user.email) document.getElementById("profile-email").textContent = user.email;
     if (user.city) document.getElementById("profile-city").textContent = user.city;
     if (user.street) document.getElementById("profile-address").textContent = user.street;
+    if (!isAdmin) await loadFavoriteProducts();
 
     try {
         const res = await apiRequest("orders");
@@ -287,6 +314,11 @@ document.addEventListener("DOMContentLoaded", async () => {
                         ${statusControl}
                     </div>
                     ${customerInfo}
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary order-details-btn" data-order-id="${safeOrderId}">Detajet e porosisë</button>
+                        ${!isAdmin && order.status === "pending" ? `<button type="button" class="btn btn-sm btn-outline-danger order-cancel-btn" data-order-id="${safeOrderId}">Anulo porosinë</button>` : ""}
+                    </div>
+                    <div id="order-details-${safeOrderId}"></div>
                     <div class="d-flex justify-content-between small text-muted">
                         <span>Data: ${safeDate}</span>
                         <strong style="color: var(--pink-dark);">Totali: €${safeTotal}</strong>
@@ -300,6 +332,12 @@ document.addEventListener("DOMContentLoaded", async () => {
                 updateOrderStatus(Number(select.dataset.orderId), select.value);
             });
         });
+        ordersContainer.querySelectorAll(".order-details-btn").forEach(button => button.addEventListener("click", () => showOrderDetails(Number(button.dataset.orderId), document.getElementById(`order-details-${button.dataset.orderId}`))));
+        ordersContainer.querySelectorAll(".order-cancel-btn").forEach(button => button.addEventListener("click", async () => {
+            button.disabled = true;
+            try { await apiRequest(`orders/${button.dataset.orderId}`, { method: "PATCH", body: JSON.stringify({ status: "cancelled" }) }); window.location.reload(); }
+            catch (error) { button.disabled = false; alert(error.message || "Porosia nuk u anulua."); }
+        }));
     } catch (err) {
         ordersContainer.textContent = "";
         const errMsg = document.createElement("p");

@@ -4,6 +4,7 @@
 
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../helpers/auth.php';
+require_once __DIR__ . '/../helpers/pricing.php';
 
 function handle_orders($method, $id)
 {
@@ -79,7 +80,7 @@ function orders_list($user)
 {
     $sql = 'SELECT o.id, o.user_id, o.address_id, o.status, o.total, o.created_at,
                    u.full_name AS customer_name, u.email AS customer_email,
-                   a.city, a.street, a.phone
+                   a.city, a.street, a.postal_code, a.phone
             FROM orders o
             JOIN users u ON u.id = o.user_id
             LEFT JOIN addresses a ON a.id = o.address_id';
@@ -114,6 +115,7 @@ function orders_create($user)
     $street         = trim($input['street'] ?? '');
     $city           = trim($input['city'] ?? '');
     $phone          = trim($input['phone'] ?? '');
+    $postalCode     = trim($input['postal_code'] ?? '');
     $paymentMethod  = $input['payment_method'] ?? 'cash_on_delivery';
     $allowedMethods = ['cash_on_delivery', 'card'];
 
@@ -121,8 +123,11 @@ function orders_create($user)
         json_error(422, 'INVALID_PAYMENT_METHOD', 'Mënyra e pagesës nuk është e vlefshme.');
     }
 
-    if (filter_var($addressId, FILTER_VALIDATE_INT) === false && ($street === '' || $city === '' || $phone === '')) {
+    if (filter_var($addressId, FILTER_VALIDATE_INT) === false && ($street === '' || $city === '' || $phone === '' || $postalCode === '')) {
         json_error(422, 'VALIDATION_ERROR', 'Adresa e dërgesës (qyteti, rruga dhe telefoni) është e detyrueshme.');
+    }
+    if ($phone !== '' && !preg_match('/^\+?[0-9][0-9\s().-]{6,19}$/', $phone)) {
+        json_error(422, 'INVALID_PHONE', 'Numri i telefonit nuk është i vlefshëm.');
     }
 
     try {
@@ -130,8 +135,8 @@ function orders_create($user)
 
         // Nëse nuk vjen address_id, krijo adresën e re nga fushat e checkout-it
         if (filter_var($addressId, FILTER_VALIDATE_INT) === false) {
-            $stmt = $pdo->prepare('INSERT INTO addresses (user_id, street, city, phone) VALUES (?, ?, ?, ?)');
-            $stmt->execute([$user['id'], $street, $city, $phone]);
+            $stmt = $pdo->prepare('INSERT INTO addresses (user_id, street, city, postal_code, phone) VALUES (?, ?, ?, ?, ?)');
+            $stmt->execute([$user['id'], $street, $city, $postalCode, $phone]);
             $addressId = (int) $pdo->lastInsertId();
         } else {
             // Adresa duhet t'i përkasë këtij përdoruesi.
@@ -145,7 +150,7 @@ function orders_create($user)
 
         // Shporta e përdoruesit; FOR UPDATE bllokon rreshtat e produkteve gjatë transaksionit.
         $stmt = $pdo->prepare(
-            'SELECT ci.product_id, ci.quantity, p.name, p.price, p.stock, c.name AS category
+            'SELECT ci.product_id, ci.quantity, p.name, p.price, p.discount_percent, p.stock, c.name AS category
              FROM cart_items ci
              JOIN products p ON p.id = ci.product_id
              LEFT JOIN categories c ON c.id = p.category_id
@@ -160,7 +165,7 @@ function orders_create($user)
             json_error(422, 'CART_EMPTY', 'Shporta është bosh.');
         }
 
-        // Kontrollo stokun dhe llogarit totalin në server (me 15% zbritje për tekstilin).
+        // Kontrollo stokun dhe llogarit totalin duke përdorur çmimin e përbashkët.
         $total = 0;
         foreach ($cart as &$row) {
             if ($row['quantity'] > $row['stock']) {
@@ -173,17 +178,7 @@ function orders_create($user)
                     ]);
             }
 
-            $text = mb_strtolower(($row['name'] ?? '') . ' ' . ($row['category'] ?? ''));
-            if (
-                strpos($text, 'tekstil') !== false ||
-                strpos($text, 'veshj') !== false ||
-                strpos($text, 'bluz') !== false ||
-                strpos($text, 'xhaket') !== false ||
-                strpos($text, 'maic') !== false ||
-                strpos($text, 'setr') !== false
-            ) {
-                $row['price'] = round((float) $row['price'] * 0.85, 2);
-            }
+            $row = apply_product_discount($row);
 
             $total += $row['quantity'] * $row['price'];
         }
