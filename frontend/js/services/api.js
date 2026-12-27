@@ -1,4 +1,17 @@
-const API_URL = "http://localhost/GentaOlloni-SistemiPorosiveOnline/backend/api";
+function detectApiUrl() {
+    const { origin, pathname } = window.location;
+    const marker = "/frontend/";
+    const idx = pathname.indexOf(marker);
+
+    if (idx !== -1) {
+        const projectBase = pathname.substring(0, idx);
+        return `${origin}${projectBase}/backend/api`;
+    }
+
+    return `${origin}/backend/api`;
+}
+
+const API_URL = detectApiUrl();
 
 function showY2kToast(message, type = "pink") {
     const existing = document.getElementById("y2k-toast");
@@ -35,13 +48,25 @@ function showY2kToast(message, type = "pink") {
         transition: all 0.28s ease;
     `;
 
-    toast.innerHTML = `
-        <span style="width: 28px; height: 28px; border-radius: 50%; background: ${badgeBg}; color: #fff;
-                     display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
-            ✿
-        </span>
-        <span>${message}</span>
+    const badge = document.createElement("span");
+    badge.style.cssText = `
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: ${badgeBg};
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
     `;
+    badge.textContent = "✿";
+
+    const msgSpan = document.createElement("span");
+    msgSpan.textContent = String(message ?? "");
+
+    toast.appendChild(badge);
+    toast.appendChild(msgSpan);
 
     document.body.appendChild(toast);
     requestAnimationFrame(() => {
@@ -101,13 +126,18 @@ document.addEventListener("DOMContentLoaded", () => {
         const href = link.getAttribute("href") || "";
         if (href.includes("login.html") || href.includes("profile.html")) {
             link.setAttribute("href", "profile.html");
-            link.innerHTML = `
-                <span class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold text-white"
-                      style="width: 30px; height: 30px; background-color: var(--pink-primary); font-size: 0.9rem;">
-                    ${initial}
-                </span>
-                <span>${firstName}</span>
-            `;
+            link.textContent = "";
+
+            const avatar = document.createElement("span");
+            avatar.className = "d-inline-flex align-items-center justify-content-center rounded-circle fw-bold text-white";
+            avatar.style.cssText = "width: 30px; height: 30px; background-color: var(--pink-primary); font-size: 0.9rem;";
+            avatar.textContent = initial;
+
+            const nameSpan = document.createElement("span");
+            nameSpan.textContent = firstName;
+
+            link.appendChild(avatar);
+            link.appendChild(nameSpan);
         }
     });
 });

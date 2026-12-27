@@ -1,4 +1,4 @@
-.env 
-.DS_Store 
-Thumbs.db 
-*.log
+# Kredencialet dhe konfigurimet lokale
+.env
+backend/.env
+backend/config/.env
