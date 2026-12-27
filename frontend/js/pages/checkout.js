@@ -1,3 +1,12 @@
+function escapeHtml(value) {
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
     const itemsList = document.getElementById("checkout-items-list");
     const subtotalEl = document.getElementById("checkout-subtotal");
@@ -5,6 +14,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     const checkoutForm = document.getElementById("checkout-form");
     const messageEl = document.getElementById("checkout-message");
     const submitBtn = document.getElementById("place-order-btn");
+    const cardDetailsEl = document.getElementById("card-details");
+    const paymentRadios = document.querySelectorAll('input[name="payment_method"]');
+
+    // Shfaq / fsheh fushat e kartelës sipas metodës së zgjedhur
+    paymentRadios.forEach(radio => {
+        radio.addEventListener("change", () => {
+            if (!cardDetailsEl) return;
+            const isCard = radio.value === "card" && radio.checked;
+            cardDetailsEl.classList.toggle("d-none", !isCard);
+        });
+    });
 
     let cartItems = [];
     let totalAmount = 0;
@@ -21,15 +41,15 @@ document.addEventListener("DOMContentLoaded", async () => {
         itemsList.innerHTML = `<p class="text-muted small">Shporta është bosh.</p>`;
     } else {
         itemsList.innerHTML = cartItems.map(item => {
-            const name = item.name || "Produkt";
+            const safeName = escapeHtml(item.name || "Produkt");
             const qty = Number(item.quantity || 1);
             const price = Number(item.price || 0);
             totalAmount += price * qty;
 
             return `
                 <div class="d-flex justify-content-between align-items-center mb-2 small">
-                    <span>${name} <strong>x${qty}</strong></span>
-                    <span>€${(price * qty).toFixed(2)}</span>
+                    <span>${safeName} <strong>x${escapeHtml(qty)}</strong></span>
+                    <span>€${escapeHtml((price * qty).toFixed(2))}</span>
                 </div>
             `;
         }).join("");
@@ -38,7 +58,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     subtotalEl.textContent = `€${totalAmount.toFixed(2)}`;
     totalEl.textContent = `€${totalAmount.toFixed(2)}`;
 
-    // 2. Dërgo adresën dhe porosinë direkt te API ("orders")
+    // 2. Dërgo adresën, metodën e pagesës dhe porosinë te API ("orders")
     checkoutForm?.addEventListener("submit", async (e) => {
         e.preventDefault();
 
@@ -46,6 +66,29 @@ document.addEventListener("DOMContentLoaded", async () => {
         const postalCode = document.getElementById("postal_code").value.trim();
         const streetRaw = document.getElementById("street").value.trim();
         const phone = document.getElementById("phone").value.trim();
+        const selectedPayment = document.querySelector('input[name="payment_method"]:checked')?.value || "cash_on_delivery";
+
+        if (selectedPayment === "card") {
+            const cardNumber = (document.getElementById("card_number")?.value || "").replace(/\s+/g, "");
+            const cardExpiry = (document.getElementById("card_expiry")?.value || "").trim();
+            const cardCvv = (document.getElementById("card_cvv")?.value || "").trim();
+
+            if (!/^\d{13,19}$/.test(cardNumber)) {
+                messageEl.style.color = "var(--pink-dark)";
+                messageEl.textContent = "Ju lutem vendosni një numër të vlefshëm kartele (13–19 shifra).";
+                return;
+            }
+            if (!/^\d{2}\/\d{2}$/.test(cardExpiry)) {
+                messageEl.style.color = "var(--pink-dark)";
+                messageEl.textContent = "Data e skadimit duhet të jetë në formatin MM/YY.";
+                return;
+            }
+            if (!/^\d{3,4}$/.test(cardCvv)) {
+                messageEl.style.color = "var(--pink-dark)";
+                messageEl.textContent = "CVV duhet të ketë 3 ose 4 shifra.";
+                return;
+            }
+        }
 
         const street = postalCode ? `${streetRaw}, ${postalCode}` : streetRaw;
 
@@ -60,12 +103,15 @@ document.addEventListener("DOMContentLoaded", async () => {
                 body: JSON.stringify({
                     street: street,
                     city: city,
-                    phone: phone
+                    phone: phone,
+                    payment_method: selectedPayment
                 })
             });
 
             messageEl.style.color = "var(--sage-dark)";
-            messageEl.textContent = "Porosia u krye me sukses! Po ridrejtoheni te profili...";
+            messageEl.textContent = selectedPayment === "card"
+                ? "Pagesa me kartelë u simulua dhe porosia u krye me sukses! Po ridrejtoheni..."
+                : "Porosia u krye me sukses! Po ridrejtoheni te profili...";
             setTimeout(() => {
                 window.location.href = "profile.html";
             }, 1500);

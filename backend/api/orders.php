@@ -110,10 +110,16 @@ function orders_create($user)
     $input = get_json_input();
     $pdo   = getPDO();
 
-    $addressId = $input['address_id'] ?? null;
-    $street    = trim($input['street'] ?? '');
-    $city      = trim($input['city'] ?? '');
-    $phone     = trim($input['phone'] ?? '');
+    $addressId      = $input['address_id'] ?? null;
+    $street         = trim($input['street'] ?? '');
+    $city           = trim($input['city'] ?? '');
+    $phone          = trim($input['phone'] ?? '');
+    $paymentMethod  = $input['payment_method'] ?? 'cash_on_delivery';
+    $allowedMethods = ['cash_on_delivery', 'card'];
+
+    if (!in_array($paymentMethod, $allowedMethods, true)) {
+        json_error(422, 'INVALID_PAYMENT_METHOD', 'Mënyra e pagesës nuk është e vlefshme.');
+    }
 
     if (filter_var($addressId, FILTER_VALIDATE_INT) === false && ($street === '' || $city === '' || $phone === '')) {
         json_error(422, 'VALIDATION_ERROR', 'Adresa e dërgesës (qyteti, rruga dhe telefoni) është e detyrueshme.');
@@ -199,8 +205,10 @@ function orders_create($user)
             $reduceStock->execute([$row['quantity'], $row['product_id']]);
         }
 
-        $stmt = $pdo->prepare("INSERT INTO payments (order_id, method, status) VALUES (?, 'cash_on_delivery', 'pending')");
-        $stmt->execute([$orderId]);
+        // Pagesa me kartelë simulohet si e paguar menjëherë ('paid'); cash mbetet 'pending'.
+        $paymentStatus = ($paymentMethod === 'card') ? 'paid' : 'pending';
+        $stmt = $pdo->prepare("INSERT INTO payments (order_id, method, status) VALUES (?, ?, ?)");
+        $stmt->execute([$orderId, $paymentMethod, $paymentStatus]);
 
         $stmt = $pdo->prepare('DELETE FROM cart_items WHERE user_id = ?');
         $stmt->execute([$user['id']]);
