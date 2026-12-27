@@ -234,37 +234,85 @@ function orders_update_status($user, $id)
         json_error(422, 'VALIDATION_ERROR', 'Status i pavlefshëm.', ['allowed' => $valid]);
     }
 
-    $order = find_order($user, $id);
-    if (!$order) {
-        json_error(404, 'ORDER_NOT_FOUND', 'Porosia nuk ekziston.');
-    }
-
-    if ($user['role'] !== 'admin') {
-        if ($status !== 'cancelled') {
-            json_error(403, 'FORBIDDEN', 'Mund vetëm ta anuloni porosinë.');
-        }
-        if ($order['status'] !== 'pending') {
-            json_error(409, 'CANNOT_CANCEL', 'Vetëm porositë në pritje mund të anulohen.');
-        }
-    }
-
-    if ($order['status'] === $status) {
-        json_success($order);
-    }
-    if (in_array($order['status'], ['cancelled', 'delivered'], true)) {
-        json_error(409, 'ORDER_FINAL', 'Porosia është e mbyllur dhe nuk ndryshohet.');
-    }
+    // Kalimet e lejuara ndërmjet statuseve (ndalohet kthimi prapa).
+    $transitions = [
+        'pending'   => ['confirmed', 'cancelled'],
+        'confirmed' => ['shipped', 'cancelled'],
+        'shipped'   => ['delivered'],
+        'delivered' => [],
+        'cancelled' => [],
+    ];
 
     $pdo = getPDO();
     try {
         $pdo->beginTransaction();
 
-        $stmt = $pdo->prepare('UPDATE orders SET status = ? WHERE id = ?');
-        $stmt->execute([$status, $id]);
+        // Bllokojmë rreshtin e porosisë (FOR UPDATE) që dy kërkesa të njëkohshme mos ta anulojnë dy herë.
+        $sql    = 'SELECT id, user_id, status FROM orders WHERE id = ?';
+        $params = [$id];
+        if ($user['role'] !== 'admin') {
+            $sql     .= ' AND user_id = ?';
+            $params[] = $user['id'];
+        }
+        $sql .= ' FOR UPDATE';
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $lockedOrder = $stmt->fetch();
+
+        if (!$lockedOrder) {
+            $pdo->rollBack();
+            json_error(404, 'ORDER_NOT_FOUND', 'Porosia nuk ekziston.');
+        }
+
+        $currentStatus = $lockedOrder['status'];
+
+        if ($user['role'] !== 'admin') {
+            if ($status !== 'cancelled') {
+                $pdo->rollBack();
+                json_error(403, 'FORBIDDEN', 'Mund vetëm ta anuloni porosinë.');
+            }
+            if ($currentStatus !== 'pending') {
+                $pdo->rollBack();
+                json_error(409, 'CANNOT_CANCEL', 'Vetëm porositë në pritje mund të anulohen.');
+            }
+        }
+
+        if ($currentStatus === $status) {
+            $pdo->rollBack();
+            json_success(find_order($user, $id));
+        }
+
+        if (in_array($currentStatus, ['cancelled', 'delivered'], true)) {
+            $pdo->rollBack();
+            json_error(409, 'ORDER_FINAL', 'Porosia është e mbyllur dhe nuk ndryshohet.');
+        }
+
+        $allowedNext = $transitions[$currentStatus] ?? [];
+        if (!in_array($status, $allowedNext, true)) {
+            $pdo->rollBack();
+            json_error(409, 'INVALID_STATUS_TRANSITION',
+                "Nuk lejohet kalimi i statusit nga '$currentStatus' në '$status'.", [
+                    'current' => $currentStatus,
+                    'allowed' => $allowedNext,
+                ]);
+        }
+
+        // Përditësojmë me kushtin e statusit aktual për siguri shtesë ndaj konkurrencës.
+        $stmt = $pdo->prepare('UPDATE orders SET status = ? WHERE id = ? AND status = ?');
+        $stmt->execute([$status, $id, $currentStatus]);
+        if ($stmt->rowCount() !== 1) {
+            $pdo->rollBack();
+            json_error(409, 'ORDER_CONFLICT', 'Statusi i porosisë u ndryshua ndërkohë.');
+        }
 
         if ($status === 'cancelled') {
+            $itemsStmt = $pdo->prepare('SELECT product_id, quantity FROM order_items WHERE order_id = ?');
+            $itemsStmt->execute([$id]);
+            $items = $itemsStmt->fetchAll();
+
             $restock = $pdo->prepare('UPDATE products SET stock = stock + ? WHERE id = ?');
-            foreach ($order['items'] as $item) {
+            foreach ($items as $item) {
                 $restock->execute([$item['quantity'], $item['product_id']]);
             }
         }
