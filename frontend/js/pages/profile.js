@@ -19,6 +19,172 @@ async function updateOrderStatus(orderId, newStatus) {
     }
 }
 
+let adminProductsCache = [];
+
+function resetAdminProductForm() {
+    const idEl = document.getElementById("admin-product-id");
+    const nameEl = document.getElementById("admin-product-name");
+    const catEl = document.getElementById("admin-product-category");
+    const priceEl = document.getElementById("admin-product-price");
+    const stockEl = document.getElementById("admin-product-stock");
+    const descEl = document.getElementById("admin-product-description");
+    const saveBtn = document.getElementById("admin-product-save-btn");
+    const cancelBtn = document.getElementById("admin-product-cancel-btn");
+    const msgEl = document.getElementById("admin-product-msg");
+
+    if (idEl) idEl.value = "";
+    if (nameEl) nameEl.value = "";
+    if (catEl) catEl.value = "";
+    if (priceEl) priceEl.value = "";
+    if (stockEl) stockEl.value = "";
+    if (descEl) descEl.value = "";
+    if (saveBtn) saveBtn.innerHTML = `<i class="bi bi-check2-circle me-1"></i> Ruaj produktin`;
+    if (cancelBtn) cancelBtn.classList.add("d-none");
+    if (msgEl) msgEl.textContent = "";
+}
+
+async function loadAdminProducts() {
+    const listEl = document.getElementById("admin-products-list");
+    if (!listEl) return;
+
+    listEl.innerHTML = `<p class="text-muted small">Po ngarkohen produktet...</p>`;
+
+    try {
+        const res = await apiRequest("products");
+        adminProductsCache = res.data || [];
+
+        if (!adminProductsCache.length) {
+            listEl.innerHTML = `<p class="text-muted small">Nuk ka ende asnjë produkt.</p>`;
+            return;
+        }
+
+        listEl.innerHTML = `
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Emri</th>
+                        <th>Kategoria</th>
+                        <th>Çmimi</th>
+                        <th>Stoku</th>
+                        <th class="text-end">Veprime</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${adminProductsCache.map(p => `
+                        <tr>
+                            <td>#${escapeHtml(p.id)}</td>
+                            <td class="fw-semibold">${escapeHtml(p.name)}</td>
+                            <td>${escapeHtml(p.category || p.category_id)}</td>
+                            <td>€${escapeHtml(Number(p.price || 0).toFixed(2))}</td>
+                            <td>${escapeHtml(p.stock)}</td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-sm rounded-pill px-3 me-1 btn-admin-edit"
+                                    data-id="${escapeHtml(p.id)}"
+                                    style="background: var(--sage-soft); color: var(--sage-dark); border: 1px solid var(--sage-border);">
+                                    <i class="bi bi-pencil"></i> Edito
+                                </button>
+                                <button type="button" class="btn btn-sm rounded-pill px-3 btn-admin-delete"
+                                    data-id="${escapeHtml(p.id)}"
+                                    style="background: #fde8ed; color: var(--pink-dark); border: 1px solid #f7cdd8;">
+                                    <i class="bi bi-trash3"></i> Fshi
+                                </button>
+                            </td>
+                        </tr>
+                    `).join("")}
+                </tbody>
+            </table>
+        `;
+
+        listEl.querySelectorAll(".btn-admin-edit").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const product = adminProductsCache.find(p => Number(p.id) === Number(btn.dataset.id));
+                if (!product) return;
+
+                document.getElementById("admin-product-id").value = product.id;
+                document.getElementById("admin-product-name").value = product.name || "";
+                document.getElementById("admin-product-category").value = product.category_id || "";
+                document.getElementById("admin-product-price").value = product.price ?? "";
+                document.getElementById("admin-product-stock").value = product.stock ?? 0;
+                document.getElementById("admin-product-description").value = product.description || "";
+                document.getElementById("admin-product-save-btn").innerHTML = `<i class="bi bi-check2-circle me-1"></i> Përditëso produktin`;
+                document.getElementById("admin-product-cancel-btn").classList.remove("d-none");
+                document.getElementById("admin-product-name").focus();
+            });
+        });
+
+        listEl.querySelectorAll(".btn-admin-delete").forEach(btn => {
+            btn.addEventListener("click", async () => {
+                const productId = Number(btn.dataset.id);
+                if (!confirm(`A jeni i sigurt që dëshironi ta fshini produktin #${productId}?`)) {
+                    return;
+                }
+                try {
+                    await apiRequest(`products/${productId}`, { method: "DELETE" });
+                    alert("Produkti u fshi me sukses.");
+                    await loadAdminProducts();
+                } catch (err) {
+                    alert(err.message || "Produkti nuk mund të fshihet.");
+                }
+            });
+        });
+    } catch (err) {
+        listEl.textContent = "";
+        const errMsg = document.createElement("p");
+        errMsg.className = "text-danger small";
+        errMsg.textContent = err.message || "Nuk u arrit të ngarkohen produktet.";
+        listEl.appendChild(errMsg);
+    }
+}
+
+function initAdminProductsPanel() {
+    const section = document.getElementById("admin-products-section");
+    if (!section) return;
+
+    section.classList.remove("d-none");
+    loadAdminProducts();
+
+    document.getElementById("admin-product-reset-btn")?.addEventListener("click", resetAdminProductForm);
+    document.getElementById("admin-product-cancel-btn")?.addEventListener("click", resetAdminProductForm);
+
+    document.getElementById("admin-product-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const id = document.getElementById("admin-product-id").value.trim();
+        const msgEl = document.getElementById("admin-product-msg");
+        const payload = {
+            name: document.getElementById("admin-product-name").value.trim(),
+            category_id: Number(document.getElementById("admin-product-category").value),
+            price: Number(document.getElementById("admin-product-price").value),
+            stock: Number(document.getElementById("admin-product-stock").value),
+            description: document.getElementById("admin-product-description").value.trim() || null
+        };
+
+        try {
+            if (id) {
+                await apiRequest(`products/${id}`, {
+                    method: "PUT",
+                    body: JSON.stringify(payload)
+                });
+                msgEl.style.color = "var(--sage-dark)";
+                msgEl.textContent = "Produkti u përditësua me sukses!";
+            } else {
+                await apiRequest("products", {
+                    method: "POST",
+                    body: JSON.stringify(payload)
+                });
+                msgEl.style.color = "var(--sage-dark)";
+                msgEl.textContent = "Produkti i ri u shtua me sukses!";
+            }
+            resetAdminProductForm();
+            await loadAdminProducts();
+        } catch (err) {
+            msgEl.style.color = "var(--pink-dark)";
+            msgEl.textContent = err.message || "Veprimi dështoi.";
+        }
+    });
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
     const ordersContainer = document.getElementById("orders-container");
     const sectionTitle = document.querySelector(".cart-section-title h2");
@@ -26,8 +192,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     const isAdmin = user.role === "admin";
     const fullName = user.full_name || user.name || "";
 
-    if (isAdmin && sectionTitle) {
-        sectionTitle.textContent = "Të gjitha porositë e klientëve";
+    // Inicializojmë butonin e çkyçjes menjëherë (edhe nëse përdoruesi s'ka porosi).
+    document.getElementById("logout-button")?.addEventListener("click", async () => {
+        try {
+            await apiRequest("auth/logout", { method: "POST" });
+        } catch (e) {}
+        localStorage.removeItem("user");
+        localStorage.removeItem("token");
+        window.location.href = "login.html";
+    });
+
+    if (isAdmin) {
+        if (sectionTitle) {
+            sectionTitle.textContent = "Të gjitha porositë e klientëve";
+        }
+        initAdminProductsPanel();
     }
 
     if (fullName) {
@@ -120,13 +299,4 @@ document.addEventListener("DOMContentLoaded", async () => {
         errMsg.textContent = `Gabim gjatë ngarkimit: ${err.message}`;
         ordersContainer.appendChild(errMsg);
     }
-
-    document.getElementById("logout-button")?.addEventListener("click", async () => {
-        try {
-            await apiRequest("auth/logout", { method: "POST" });
-        } catch (e) {}
-        localStorage.removeItem("user");
-        localStorage.removeItem("token");
-        window.location.href = "login.html";
-    });
 });
