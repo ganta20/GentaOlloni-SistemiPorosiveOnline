@@ -209,6 +209,16 @@ document.addEventListener("DOMContentLoaded", () => {
     getCurrentUser().then(() => apiRequest("favorites")).then(res => { favoriteIds = new Set((res.data || []).map(item => Number(item.id))); }).catch(() => {}).finally(applyFilters);
     updateCartBadge();
 
+    document.querySelectorAll('a[href="#products-section"]').forEach(link => {
+        link.addEventListener("click", event => {
+            const section = document.getElementById("products-section");
+            if (!section) return;
+            event.preventDefault();
+            history.replaceState(null, "", `${window.location.pathname}${window.location.search}#products-section`);
+            section.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+    });
+
     const searchForm = document.getElementById("search-form");
     const searchInput = document.getElementById("search-input");
 
